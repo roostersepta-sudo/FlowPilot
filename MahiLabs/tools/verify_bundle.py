@@ -44,6 +44,11 @@ REQUIRED_FILES = {
     'windows': ['qwindows.dll'],
 }
 
+# Packages whose shared libraries must exist as files on disk.
+REQUIRED_BINARY_PACKAGES = ['PySide6', 'PySide6QtAds', 'vtkmodules']
+
+# Modules that must be importable from the bundle. Presence is satisfied either
+# by a collected directory or by being inside the archive; see verify().
 REQUIRED_MODULES_BY_APP = {
     'MahiFlow': ['libmahi', 'mahiflow', 'mahimesh', 'widgets', 'flowpilot',
                  'PySide6', 'PySide6QtAds', 'vtkmodules', 'resource_rc'],
@@ -89,6 +94,48 @@ def _names_in_zip(path: Path) -> set:
         return {Path(n.rstrip('/')).name.lower() for n in archive.namelist()}
 
 
+def _module_names_in_archive(tree: Path) -> set:
+    """Module names inside PyInstaller's embedded archive, lower-cased.
+
+    PyInstaller stores pure-Python modules in a compressed archive appended to
+    the executable, not as directories on disk. A directory-only check therefore
+    reports every pure-Python package as missing and rejects correct builds.
+    """
+    import struct
+    import zlib
+
+    for candidate in list(tree.glob('*')) + list(tree.glob('*/*')):
+        if not candidate.is_file() or candidate.stat().st_size < 4096:
+            continue
+        try:
+            data = candidate.read_bytes()
+        except OSError:
+            continue
+
+        cookie = data[-24:]
+        try:
+            magic, length, _toc_offset, toc_length, _pyver = struct.unpack('!8sIIII', cookie)
+        except struct.error:
+            continue
+        if magic != b'MEI\x0c\x0b\x0a\x0b\x0e':
+            continue
+
+        marker = len(b'MEI\x0c\x0b\x0a\x0b\x0e')
+        start = len(data) - 24 - toc_length
+        blob = data[start:start + toc_length]
+        found = set()
+        try:
+            toc = zlib.decompress(blob)
+        except zlib.error:
+            continue
+        for name in re.findall(rb"'([A-Za-z_][\w.]*)'", toc):
+            found.add(name.decode().split('.')[0].lower())
+        if found:
+            return found
+
+    return set()
+
+
 def _names_in_tar(path: Path) -> set:
     with tarfile.open(path) as archive:
         return {Path(n.rstrip('/')).name.lower() for n in archive.getnames()}
@@ -102,8 +149,10 @@ def verify(dist: Path, platform: str) -> int:
     # rather than guessed at from its size.
     is_zip = dist.is_file() and zipfile.is_zipfile(dist)
     is_tar = dist.is_file() and tarfile.is_tarfile(dist)
+    archive_names = set()
     if dist.is_dir():
         names = _names_in(dist)
+        archive_names = _module_names_in_archive(dist)
         subject = str(dist)
     elif is_zip:
         names = _names_in_zip(dist)
@@ -123,21 +172,24 @@ def verify(dist: Path, platform: str) -> int:
 
     # Which application is this? MahiMesh deliberately does not ship MahiFlow.
     app = 'MahiMesh' if 'mahimesh' in dist.name.lower() else 'MahiFlow'
-    required_modules = REQUIRED_MODULES_BY_APP[app]
 
-    for module in required_modules:
+    # Only packages that carry compiled extensions appear as directories:
+    # PyInstaller puts pure-Python modules inside the embedded archive, so a
+    # missing directory proves nothing about whether mahiflow was collected.
+    # Checking for those directories rejected every correct build.
+    for module in REQUIRED_BINARY_PACKAGES:
         report.check(
             any(n.startswith(module.lower()) for n in names),
+            f'{module} is missing from the {app} bundle',
+            f'it carries shared libraries; check the PyInstaller hooks for {module}')
+
+    for module in REQUIRED_MODULES_BY_APP[app]:
+        # A module with data files lands as a directory; one without lands in the
+        # archive. Either is fine; a total absence is not.
+        report.check(
+            any(n.startswith(module.lower()) for n in names) or module.lower() in archive_names,
             f'module {module} is missing from the {app} bundle',
             f'add it to hiddenimports or --collect-all {module}')
-
-    # The compiled resource module must be present, and both stylesheets must be
-    # inside it: a build whose resource_rc predates the light theme would start
-    # and then fail the moment the user switched themes.
-    report.check(
-        any(n.startswith('resource_rc') for n in names),
-        'resource_rc is missing, so neither stylesheet nor any icon is available',
-        'run pyside6-rcc resource.qrc -o resource_rc.py before freezing')
 
     expected = PLATFORM_PLUGINS.get(platform, [])
     for plugin in expected:
