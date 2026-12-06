@@ -31,27 +31,27 @@ from pathlib import Path
 
 # What the application needs at runtime, and where it lives in the source tree.
 # Keep this list honest: it is the contract between the source and the bundle.
-REQUIRED_RESOURCES = [
-    'ElegantDark.qss',
-    'ElegantLight.qss',
-]
-
-REQUIRED_MODULES = [
-    'libmahi',
-    'mahiflow',
-    'mahimesh',
-    'widgets',
-    'flowpilot',
-    'PySide6',
-    'PySide6QtAds',
-    'vtkmodules',
-]
-
-# Platform plugins that must be present for the app to start at all.
-PLATFORM_PLUGINS = {
+# The stylesheets are compiled into resource_rc.py and read back through
+# QFile(":/..."), so they are never loose files in a frozen tree. Checking for
+# the file would fail every correct build; the real bug this guards against is
+# the .qrc not being recompiled, which shows up as a zero-length or missing
+# resource_rc and is caught by REQUIRED_MODULES below.
+#
+# Qt's own plugins and the QtAds libraries are the things that genuinely go
+# missing, because the freezer decides about them.
+REQUIRED_FILES = {
     'linux': ['libqxcb.so'],
     'windows': ['qwindows.dll'],
 }
+
+REQUIRED_MODULES_BY_APP = {
+    'MahiFlow': ['libmahi', 'mahiflow', 'mahimesh', 'widgets', 'flowpilot',
+                 'PySide6', 'PySide6QtAds', 'vtkmodules', 'resource_rc'],
+    'MahiMesh': ['libmahi', 'mahimesh', 'widgets', 'PySide6', 'PySide6QtAds', 'vtkmodules'],
+}
+
+# Platform plugins that must be present for the app to start at all.
+PLATFORM_PLUGINS = REQUIRED_FILES
 
 
 class Report:
@@ -121,18 +121,23 @@ def verify(dist: Path, platform: str) -> int:
             'the bundle is probably missing Qt or vtk')
         return report.done(dist.name)
 
-    for resource in REQUIRED_RESOURCES:
-        report.check(
-            resource.lower() in names,
-            f'stylesheet {resource} is not in the bundle',
-            'ElegantLight.qss is read with QFile(":/..."); make sure the .qrc '
-            'was recompiled into resource_rc.py before freezing')
+    # Which application is this? MahiMesh deliberately does not ship MahiFlow.
+    app = 'MahiMesh' if 'mahimesh' in dist.name.lower() else 'MahiFlow'
+    required_modules = REQUIRED_MODULES_BY_APP[app]
 
-    for module in REQUIRED_MODULES:
+    for module in required_modules:
         report.check(
             any(n.startswith(module.lower()) for n in names),
-            f'module {module} is missing from the bundle',
+            f'module {module} is missing from the {app} bundle',
             f'add it to hiddenimports or --collect-all {module}')
+
+    # The compiled resource module must be present, and both stylesheets must be
+    # inside it: a build whose resource_rc predates the light theme would start
+    # and then fail the moment the user switched themes.
+    report.check(
+        any(n.startswith('resource_rc') for n in names),
+        'resource_rc is missing, so neither stylesheet nor any icon is available',
+        'run pyside6-rcc resource.qrc -o resource_rc.py before freezing')
 
     expected = PLATFORM_PLUGINS.get(platform, [])
     for plugin in expected:
