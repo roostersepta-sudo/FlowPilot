@@ -258,7 +258,7 @@ class _CoreDB(object):
             if value and value[0] == '$':
                 batchParameter = value[1:]
                 batchParameterXPath = f'/runCalculation/batch/parameters/parameter[name="{batchParameter}"]'
-                batchParameterValue = self._xmlTree.findall(f'{batchParameterXPath}/value', namespaces=nsmap)
+                batchParameterValue = self._xmlTree.findall(_relative(f'{batchParameterXPath}/value'), namespaces=nsmap)
 
                 if len(batchParameterValue) == 1:
                     value = batchParameterValue[0].text
@@ -613,7 +613,7 @@ class _CoreDB(object):
             List of boundary conditions in tuple, '(bcid, name, physicalType)'
         """
         elements = self._xmlTree.findall(
-            f'/regions/region[name="{rname}"]/boundaryConditions/boundaryCondition', namespaces=nsmap)
+            f'./regions/region[name="{rname}"]/boundaryConditions/boundaryCondition', namespaces=nsmap)
         return [(int(e.attrib['bcid']),
                  e.find('name', namespaces=nsmap).text,
                  e.find('physicalType', namespaces=nsmap).text) for e in elements]
@@ -667,7 +667,7 @@ class _CoreDB(object):
                 for e in elements if e.attrib['scalarID'] != '0']
 
     def addElementFromString(self, xpath, text):
-        parent = self._xmlTree.find(xpath, namespaces=nsmap)
+        parent = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if parent is None:
             raise LookupError
 
@@ -678,7 +678,7 @@ class _CoreDB(object):
         self._configCount += 1
 
     def addElement(self, xpath, element):
-        parent = self._xmlTree.find(xpath, namespaces=nsmap)
+        parent = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if parent is None:
             raise LookupError
 
@@ -689,17 +689,17 @@ class _CoreDB(object):
         self._configCount += 1
 
     def removeElement(self, xpath):
-        element = self._xmlTree.find(xpath, namespaces=nsmap)
+        element = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if element is None:
             return
 
-        parent = self._xmlTree.find(xpath+'/..', namespaces=nsmap)
+        parent = self._xmlTree.find(_relative(xpath + '/..'), namespaces=nsmap)
         parent.remove(element)
 
         self._configCount += 1
 
     def replaceElement(self, xpath, element):
-        oldElement = self._xmlTree.find(xpath, namespaces=nsmap)
+        oldElement = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if oldElement is None:
             raise LookupError
 
@@ -709,7 +709,7 @@ class _CoreDB(object):
         self.increaseConfigCount()
 
     def clearElement(self, xpath):
-        element = self._xmlTree.find(xpath, namespaces=nsmap)
+        element = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if element is None:
             raise LookupError
 
@@ -718,7 +718,7 @@ class _CoreDB(object):
         self._configCount += 1
 
     def getList(self, xpath) -> list[str]:
-        return [e.text for e in self._xmlTree.findall(xpath, namespaces=nsmap)]
+        return [e.text for e in self._xmlTree.findall(_relative(xpath), namespaces=nsmap)]
 
     def exists(self, xpath: str):
         """Returns if specified configuration path exists.
@@ -729,7 +729,7 @@ class _CoreDB(object):
         Returns:
             True if xpath element exists, False otherwise.
         """
-        return self._xmlTree.find(xpath, namespaces=nsmap) is not None
+        return self._xmlTree.find(_relative(xpath), namespaces=nsmap) is not None
 
     def getVector(self, xpath: str):
         return [float(self.getValue(xpath + '/x')),

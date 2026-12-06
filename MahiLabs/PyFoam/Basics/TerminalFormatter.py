@@ -9,8 +9,13 @@ from PyFoam.Infrastructure.Configuration import Configuration as config
 def getTerminalCode(code):
     result=""
     if platform.system() != 'Windows':
+        # os.popen() leaves the child process and its pipe open unless the
+        # returned file object is closed. This function runs ten times while
+        # this module is imported, so the old form leaked ten subprocesses and
+        # ten file descriptors into every process that imported PyFoam.
         try:
-            result=os.popen("tput "+code).read()
+            with os.popen("tput "+code) as pipe:
+                result=pipe.read()
         except:
             pass
     return result

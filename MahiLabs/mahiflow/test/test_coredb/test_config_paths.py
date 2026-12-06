@@ -74,3 +74,26 @@ def test_no_absolute_search_is_left_in_the_sources():
                 offenders.append(f'{path.name}:{number}: {line.strip()}')
 
     assert offenders == []
+
+
+def test_the_suite_configured_warning_filter_is_not_blanket():
+    """Guards the guard.
+
+    pytest applies ``filterwarnings`` from pytest.ini *after* any ``-W`` flag on
+    the command line, so ``pytest -W error::FutureWarning`` still ran with
+    FutureWarning ignored and reported a clean run while the database was
+    emitting warnings on every read. Keep the configured filter narrow.
+    """
+    import configparser
+    import pathlib
+
+    ini = pathlib.Path(coredb.__file__).parents[2] / 'pytest.ini'
+    config = configparser.ConfigParser()
+    config.read(ini)
+
+    filters = config['pytest']['filterwarnings']
+    blocking = ('ignore::FutureWarning', 'ignore::DeprecationWarning')
+
+    assert not any(line.strip() == item
+                   for line in filters.splitlines()
+                   for item in blocking)
