@@ -85,8 +85,13 @@ verify_tree() {
         printf '\nVerification failed for %s\n' "$target" >&2
         if [ -n "${GITHUB_ACTIONS:-}" ]; then
             local detail
-            detail="$(printf '%s' "$output" | tr -d '\r' | tr '\n' '|' | cut -c1-3500)"
+            detail="$(printf '%s' "$output" | tr -d '\r' | tr '\n' '|' | cut -c1-2500)"
             printf '::error title=verify %s::%s\n' "$target" "${detail//%/%%}"
+            # And what the verifier actually saw, which is the difference
+            # between a wrong check and a wrong build.
+            local described
+            described="$(python tools/verify_bundle.py "$target" --describe 2>&1 | tr -d '\r' | tr '\n' '|' | cut -c1-2500)"
+            printf '::error title=describe %s::%s\n' "$target" "${described//%/%%}"
         fi
         return 1
     fi
