@@ -275,6 +275,12 @@ def test_colab_notebook_is_valid(tmp_path):
     assert 'import numpy' in code
     assert 'ipywidgets' in code, 'Colab support means sliders, not just text'
 
+    # The notebook must open with "which model fits your case", not with ten
+    # models and a blank form.
+    assert 'CASE = {' in code
+    firstCode = next(c for c in notebook['cells'] if c['cell_type'] == 'code')
+    assert 'CASE' in ''.join(firstCode['source'])
+
 
 def test_colab_export_creates_missing_directories(tmp_path):
     target = tmp_path / 'a' / 'b' / 'c' / 'nb.ipynb'
@@ -339,3 +345,31 @@ def test_first_metric_is_always_predicted():
     for spec in service.listModels():
         metric = spec['metrics'][0]['name']
         assert metric in service.predict(spec['name'], {})['values'], spec['name']
+
+
+def test_every_notebook_cell_runs(tmp_path):
+    """Run the generated notebook the way Colab would.
+
+    A notebook that is valid JSON but raises on the third cell is not a working
+    artifact. The widget cell is allowed to degrade (ipywidgets may be
+    missing); every other cell has to execute.
+    """
+    import contextlib
+    import io
+
+    path = service.exportColabNotebook(tmp_path / 'playground.ipynb')
+    notebook = json.loads(path.read_text())
+
+    namespace = {}
+    executed = 0
+    for index, cell in enumerate(notebook['cells']):
+        if cell['cell_type'] != 'code':
+            continue
+        assert cell['source'], f'cell {index} is empty'
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(''.join(cell['source']), f'<cell {index}>', 'exec'), namespace)
+        executed += 1
+
+    assert executed >= 5, f'only {executed} code cells ran'
+    assert 'MODELS' in namespace
+    assert 'PARAMS' in namespace

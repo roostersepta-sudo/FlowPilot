@@ -283,3 +283,43 @@ def test_suggested_inputs_without_a_case_are_all_defaults():
     detailed = service.suggestInputsDetailed('pipe-pressure-drop', None)
     assert detailed['fromCase'] == []
     assert detailed['unfilled']
+
+
+def test_generated_notebook_ranks_like_the_application(tmp_path):
+    """The Colab notebook has to reach the same verdict as the app.
+
+    The notebook cannot import MahiFlow, so it reimplements the scoring in a
+    cell. If the two disagree, a user gets one answer on the desktop and another
+    on Colab — worse than either being wrong on its own.
+    """
+    import json
+
+    from flowpilot.ml import service
+
+    notebook = json.loads(
+        service.exportColabNotebook(tmp_path / 'nb.ipynb').read_text())
+    assert notebook['nbformat'] == 4
+
+    source = ''.join(notebook['cells'][2]['source'])
+    namespace = {}
+    exec(compile(source, '<notebook>', 'exec'), namespace)
+
+    ranked = namespace['ranked']
+    scores = {entry['name']: entry['score'] for entry in ranked}
+
+    # The notebook defaults to a steady internal case with no energy equation.
+    app = recommend.recommend(_profile(
+        timeSteps=1, turbulenceModel='k-epsilon', energy=False,
+        boundaryTypes=['velocityInlet', 'pressureOutlet', 'wall']))
+    appScores = {r['name']: r['score'] for r in app['recommendations']}
+
+    for name, appScore in appScores.items():
+        assert name in scores, f'{name} missing from the notebook ranking'
+        # Weights differ slightly (the notebook summarises turbulence and phase)
+        # so allow a margin, but the verdict must agree.
+        assert abs(scores[name] - appScore) <= 20, \
+            f'{name}: notebook {scores[name]} vs app {appScore}'
+
+    # And the heat-transfer models must be excluded in both.
+    assert 'pipe-nusselt' not in scores
+    assert 'pipe-nusselt' not in appScores

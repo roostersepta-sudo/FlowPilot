@@ -129,6 +129,32 @@ class FlowPilotClient:
     def diagnose(self):
         return self.request('GET', '/case/diagnose')
 
+    # -- machine learning ------------------------------------------------- #
+    def ml_models(self):
+        return self.request('GET', '/ml/models')
+
+    def ml_recommend(self, includeExternal: bool = True):
+        """Rank models against the open case."""
+        return self.request('GET', '/ml/recommend',
+                            params={'includeExternal': includeExternal})
+
+    def ml_recommend_for(self, setup: Dict[str, Any], includeExternal: bool = True):
+        """Rank models for a case described explicitly."""
+        return self.request('POST', '/ml/recommend',
+                            params={'includeExternal': includeExternal},
+                            json=setup)
+
+    def ml_predict(self, model: str, inputs: Optional[Dict[str, float]] = None):
+        return self.request('POST', f'/ml/models/{model}/predict',
+                            json={'inputs': inputs or {}})
+
+    def ml_suggest(self, model: str):
+        """Parameters seeded from the open case, with where each value came from."""
+        return self.request('GET', f'/ml/models/{model}/suggest')
+
+    def ml_inventory(self):
+        return self.request('GET', '/ml/inventory')
+
     def guide(self):
         return self.request('GET', '/case/guide')
 

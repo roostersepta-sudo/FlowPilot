@@ -303,21 +303,154 @@ def exportColabNotebook(destination, modelNames: Optional[List[str]] = None) -> 
     names = modelNames or [m.name for m in models.all_models()]
     selected = [models.get(n) for n in names]
 
+    inventory = recommender.describeInventory()
+
     cells = [_cell('markdown', f"""# Mahi Labs — surrogate model playground
 
 Predicts CFD quantities from parameters, with no solver and no GPU. Each model
 states its own accuracy; predictions outside its trained range are flagged.
 
-Generated from the {len(selected)} models bundled with MahiFlow.""")]
+Generated from the {len(selected)} models bundled with MahiFlow.
 
-    cells.append(_cell('code', """import numpy as np
-import json
+**Start with the next cell.** It asks what your case is and tells you which
+model applies, before you spend time on parameters that belong to the wrong
+one.""")]
 
-# --- model definitions (generated) -----------------------------------------
-MODELS = json.loads(r'''""" + json.dumps([m.describe() for m in selected]) + """''')
+    # Recommendation first: a notebook that opens on ten models and a blank
+    # form repeats the mistake the GUI used to make.
+    cells.append(_cell('markdown', """## Which model fits my case?
+
+Describe the case, run the cell, and read the ranking. The score is out of 100
+and every point is explained.
+
+Models marked `requires` are published ones that are **not** installed here —
+NVIDIA DoMINO, DeepMind MeshGraphNets, FNO, DeepXDE. The cell prints the
+command that installs each, so a suggestion is actionable rather than
+decorative."""))
+
+    recommendationCell = """# Edit this to describe your case.
+CASE = {
+    'solverType': 'pressureBased',   # or 'densityBased'
+    'transient': False,
+    'timeSteps': 1,                  # > 1 for a transient case
+    'turbulenceModel': 'k-epsilon',  # '' if not set
+    'multiphase': False,
+    'energy': False,                 # is the energy equation on?
+    'boundaryTypes': ['velocityInlet', 'pressureOutlet', 'wall'],
+}
+
+import json as _json
+INVENTORY = _json.loads(__INVENTORY__)
+
+# Decide applicability here so the notebook works without MahiFlow installed.
+CLASSES = ['cfd']
+if CASE['energy']:
+    CLASSES.append('heatTransfer')
+
+
+def flow_kind(boundaries):
+    if any(b in ('farFieldRiemann', 'freeStream') for b in boundaries):
+        return 'externalFlow'
+    if (any(b.startswith(('velocity', 'flowRate')) for b in boundaries)
+            and any(b in ('pressureOutlet', 'outflow') for b in boundaries)):
+        return 'internalFlow'
+    return None
+
+
+def requirements(needs):
+    # A stated requirement the case does not meet makes the model wrong, not
+    # weak: a duct correlation does not apply to an aerofoil.
+    flow = flow_kind(CASE['boundaryTypes'])
+    missing = []
+    for need in needs:
+        if need == 'energy' and not CASE['energy']:
+            missing.append('an energy equation (off in this case)')
+        elif need == 'externalFlow' and flow == 'internalFlow':
+            missing.append('an external flow (this case has an inlet and an outlet)')
+        elif need == 'internalFlow' and flow == 'externalFlow':
+            missing.append('an internal flow (this case has a far-field boundary)')
+    return missing
+
+
+def fit(entry):
+    common = set(entry['classes']) & set(CLASSES)
+    if not common:
+        return 0, ['models physics this case does not have']
+
+    unmet = requirements(entry.get('needs', []))
+    if unmet:
+        return 0, ['does not apply: needs ' + '; '.join(unmet)]
+
+    total, why = 0, []
+    total += 30 if set(entry['classes']) <= set(CLASSES) else 15
+
+    if CASE['solverType'] in entry['solverTypes']:
+        total += 20
+    else:
+        why.append('assumes ' + ', '.join(entry['solverTypes']))
+
+    regime = 'transient' if CASE['transient'] or CASE['timeSteps'] > 1 else 'steady'
+    if regime in entry['regimes']:
+        total += 20
+    else:
+        if entry['kind'] == 'bundled':
+            total = min(total, 60)
+        offered = 'steady' if 'steady' in entry['regimes'] else 'transient'
+        why.append(f'gives a {offered} answer, this case is {regime}')
+
+    total += 15   # turbulence and phase are summarised, not scored, here
+    if CASE['multiphase'] and 'multiphase' not in entry.get('phases', ['single']):
+        return 0, ['single-phase model on a multiphase case']
+
+    return total, why
+
+
+# A model that does not apply is not listed at all: showing it with a score of
+# zero invites the reader to pick it anyway.
+ranked = sorted(
+    ({**e, 'score': score_, 'why': why_}
+     for e, (score_, why_) in
+     ((e, fit(e)) for e in INVENTORY['bundled'] + INVENTORY['external'])
+     if score_ > 0),
+    key=lambda e: -e['score'])
+
+print(f"{'fit':>4}  {'model':<32} source")
+print('-' * 78)
+for entry in ranked[:8]:
+    print(f"{entry['score']:>4}  {entry['name']:<32} {entry['source']}")
+    for reason in entry['why']:
+        print(f"        - {reason}")
+    if entry.get('requires'):
+        print(f"        install: {entry['requires']}")
+
+print()
+print('Benchmarks you could fine-tune on:')
+for dataset in INVENTORY['datasets']:
+    print(f"  {dataset['name']:<34} {dataset['source']}")"""
+
+    # The inventory is embedded as a Python literal rather than spliced into a
+    # raw string, so quotes inside it cannot end the surrounding literal.
+    recommendationCell = recommendationCell.replace(
+        '__INVENTORY__', repr(json.dumps(inventory)))
+
+    cells.append(_cell('code', recommendationCell))
+
+    cells.append(_cell('markdown', """## The models
+
+Each model's parameters, ranges, units and measured accuracy, inlined so this
+notebook needs nothing but NumPy."""))
+
+    modelsCell = """import numpy as np
+import json as _json
+
+MODELS = _json.loads(__MODELS__)
 
 for name, spec in MODELS.items():
-    print(f"{name}: {spec['description'][:70]}...")"""))
+    worst = max(spec['accuracy'].values()) if spec['accuracy'] else float('nan')
+    print(f"{name:24} {len(spec['parameters'])} parameters, worst R2 = {worst:.4f}")
+"""
+    cells.append(_cell('code', modelsCell.replace(
+        '__MODELS__', repr(json.dumps({m.name: m.describe() for m in selected})))))
 
     cells.append(_cell('markdown', """## Try a model
 
@@ -327,7 +460,7 @@ reported as extrapolation."""))
                        "PARAMS = {}\n"
                        "for name, spec in MODELS.items():\n"
                        "    PARAMS[name] = {p['name']: p['default'] for p in spec['parameters']}\n"
-                       "print(json.dumps(PARAMS, indent=2))"))
+                       "print(_json.dumps(PARAMS, indent=2))"))
 
     # A widget-driven cell, which is what "adjust values with a UI" means on Colab.
     cells.append(_cell('markdown', '## Interactive parameters'))
