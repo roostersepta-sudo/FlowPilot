@@ -146,7 +146,7 @@ jobs:
           cache-dependency-path: MahiLabs/requirements.txt
 
       # Inno Setup is not preinstalled on every image; Chocolatey makes this
-      # deterministic. WiX 4 arrives via `dotnet tool`, which build_windows.ps1
+      # deterministic. WiX 5 arrives via `dotnet tool`, which build_windows.ps1
       # installs itself, so only the SDK has to be present — and it is.
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y

@@ -106,55 +106,52 @@ if ($iscc) {
         Fail "Inno Setup reported success but produced no installer"
     }
 } else {
-    Say "Inno Setup not found — skipping the .exe installer"
-    Write-Host "   Install it with: choco install innosetup -y"
+    Fail "Inno Setup (iscc.exe) not found; install it with: choco install innosetup -y"
 }
 
 # --------------------------------------------------------------------------
-# 3. The MSI via WiX 4.
+# 3. The MSI via WiX 5.
 # --------------------------------------------------------------------------
 Say "Building the MSI"
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 if ($dotnet) {
-    # WiX 4 is a dotnet tool; restoring it here rather than assuming the runner
-    # pre-installed it keeps the script usable on a developer machine too.
+    # WiX 5 is a dotnet tool. v5 rather than v4 because v5's <Files> element
+    # harvests the frozen trees directly: v4 has no such element, and its Heat
+    # tool is a separate NuGet package with a different command line. Using v5
+    # removes both a tool and a code-generation step from the build.
     $wix = Get-Command wix -ErrorAction SilentlyContinue
     if (-not $wix) {
         Say "Installing wix as a dotnet tool"
-        dotnet tool install --global wix --version 4.* 2>&1 | Out-Null
+        dotnet tool install --global wix --version 5.* 2>&1 | Out-Null
         $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
         $wix = Get-Command wix -ErrorAction SilentlyContinue
     }
-
-    if ($wix) {
-        $wxs = Join-Path $Here "FlowPilot.wxs"
-        # Harvest the frozen trees into WiX components. -cg names the component
-        # group so the .wxs can reference it; -srd keeps files under the install
-        # root instead of absolute build paths.
-        $harvest = Join-Path $Here "harvest.wxs"
-        wix extension add WixToolset.Heat 2>&1 | Out-Null
-        heat dir (Join-Path $Dist "MahiFlow") -cg MahiFlowFiles -dr INSTALLFOLDER ^
-             -gg -g1 -sfrag -srd -sreg -var var.MahiFlowSource -out $harvest
-        if ($LASTEXITCODE -ne 0) { Fail "WiX heat failed" }
-
-        wix build $wxs -d MahiFlowSource=(Join-Path $Dist "MahiFlow") ^
-            -d MahiMeshSource=(Join-Path $Dist "MahiMesh") ^
-            -d Version=$Version ^
-            -o (Join-Path $Dist "FlowPilot-$Version-windows-x64.msi")
-        if ($LASTEXITCODE -ne 0) { Fail "WiX build failed" }
-        $msi = Join-Path $Dist "FlowPilot-$Version-windows-x64.msi"
-        if (Test-Path $msi) {
-            $produced += $msi
-            Say "MSI built: $msi"
-        } else {
-            Fail "WiX reported success but produced no MSI"
-        }
-    } else {
-        Say "WiX could not be installed — skipping the .msi"
+    if (-not $wix) {
+        # The MSI is a required artifact, so this is a failure and not a note.
+        Fail "wix could not be installed; the MSI cannot be built without it"
     }
+
+    # These two directories are bind paths: FlowPilot.wxs refers to them as
+    # $(var.MahiFlowSource) and $(var.MahiMeshSource), which must be absolute.
+    $wxs = Join-Path $Here "FlowPilot.wxs"
+    $msi = Join-Path $Dist "FlowPilot-$Version-windows-x64.msi"
+    if (Test-Path $msi) { Remove-Item $msi -Force }
+
+    wix build $wxs `
+        -d MahiFlowSource=(Join-Path $Dist "MahiFlow") `
+        -d MahiMeshSource=(Join-Path $Dist "MahiMesh") `
+        -d Version=$Version `
+        -d IconSource=(Join-Path $Root "resources\mahiflow.ico") `
+        -o $msi
+    if ($LASTEXITCODE -ne 0) { Fail "wix build failed; no MSI was produced" }
+    if (-not (Test-Path $msi)) { Fail "wix reported success but produced no MSI" }
+
+    $produced += $msi
+    Say "MSI built: $msi"
 } else {
-    Say ".NET SDK not found — skipping the .msi"
-    Write-Host "   The MSI is built by the Windows job in CI, which has the SDK."
+    # Not a warning: CI has the SDK, and a release without the MSI does not
+    # meet the requirement that both installers ship.
+    Fail ".NET SDK not found, so the MSI cannot be built"
 }
 
 # --------------------------------------------------------------------------
