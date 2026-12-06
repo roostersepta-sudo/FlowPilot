@@ -49,7 +49,9 @@ def test_workflow_reads_the_version_from_app_properties():
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize('spec, packages', [
-    ('MahiFlow.spec', ['mahiflow', 'mahimesh', 'widgets', 'libmahi', 'flowpilot']),
+    # mahimesh is not here on purpose: it is a separate application with its own
+    # installer, and nothing in mahiflow imports it.
+    ('MahiFlow.spec', ['mahiflow', 'widgets', 'libmahi', 'flowpilot']),
     ('MahiMesh.spec', ['mahimesh', 'widgets', 'libmahi']),
 ])
 def test_spec_collects_every_package(spec, packages):
