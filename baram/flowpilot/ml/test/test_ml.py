@@ -292,3 +292,50 @@ def test_models_need_nothing_but_numpy():
     source = (BARAM / 'flowpilot' / 'ml' / 'models.py').read_text(encoding='utf-8')
     for forbidden in ('import torch', 'import tensorflow', 'import sklearn'):
         assert forbidden not in source, f'models.py must stay dependency-light ({forbidden})'
+
+
+# --------------------------------------------------------------------------- #
+# desktop page contract
+#
+# The page needs a Qt app and a GPU driver to render, which no test environment
+# has. Rather than skip it entirely — leaving the most user-facing part of this
+# feature unverified — check the contract it relies on: every service function
+# it names must exist, and every model must supply the fields it renders.
+# --------------------------------------------------------------------------- #
+
+PAGE = BARAM / 'mahiflow' / 'view' / 'results' / 'ml' / 'ml_prediction_page.py'
+
+
+def test_page_calls_only_real_service_functions():
+    import ast
+    tree = ast.parse(PAGE.read_text())
+    called = {node.attr for node in ast.walk(tree)
+              if isinstance(node, ast.Attribute)
+              and isinstance(node.value, ast.Name)
+              and node.value.id == 'service'}
+    assert called, 'the page does not call the service at all'
+    for name in sorted(called):
+        assert callable(getattr(service, name, None)), \
+            f'page calls service.{name}, which does not exist'
+
+
+def test_every_model_supplies_what_the_page_renders():
+    # The page builds a slider and a spin box per parameter and a row per metric.
+    for spec in service.listModels():
+        assert spec['parameters'], spec['name']
+        assert spec['metrics'], spec['name']
+        for parameter in spec['parameters']:
+            assert parameter['minimum'] < parameter['maximum'], \
+                f"{spec['name']}.{parameter['name']} has an empty range"
+            assert 'default' in parameter
+            assert 'unit' in parameter
+        assert 'accuracy' in spec
+        assert 'relativeError' in spec
+
+
+def test_first_metric_is_always_predicted():
+    # The page calls compareWithResults() with model.metrics[0].name, so that
+    # first metric has to come back in the prediction.
+    for spec in service.listModels():
+        metric = spec['metrics'][0]['name']
+        assert metric in service.predict(spec['name'], {})['values'], spec['name']
