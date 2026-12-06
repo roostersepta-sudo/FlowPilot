@@ -71,23 +71,22 @@ fi
 [ -x "$DIST/MahiMesh/mahimesh" ] || fail "MahiMesh binary was not produced"
 
 say "Verifying the frozen trees"
-# Capture the verifier's output without relying on pipefail/PIPESTATUS, and echo
-# it back: under `set -e` a failing pipeline can terminate the script before the
-# output is ever surfaced, which is exactly how a failure ended up invisible.
+# Two traps here, both of which cost CI runs to find:
+#   * `output="$(cmd)"` inherits cmd's exit status, so under `set -e` a failing
+#     verifier terminates the script at the assignment — before printing
+#     anything. The `|| status=$?` form is what makes the failure visible.
+#   * GitHub keeps only ten annotations per step, so the whole report goes in
+#     one annotation rather than one per line.
 verify_tree() {
-    local target="$1" output status
-    output="$(python tools/verify_bundle.py "$target" --platform linux 2>&1)"
-    status=$?
+    local target="$1" output status=0
+    output="$(python tools/verify_bundle.py "$target" --platform linux 2>&1)" || status=$?
     printf '%s\n' "$output"
     if [ "$status" -ne 0 ]; then
         printf '\nVerification failed for %s\n' "$target" >&2
         if [ -n "${GITHUB_ACTIONS:-}" ]; then
-            printf '%s\n' "$output" | while IFS= read -r line; do
-                case "$line" in
-                    ''|INFO:*|*INFO:*|WARNING:*|*WARNING:*) continue ;;
-                esac
-                printf '::error title=verify::%s\n' "$line"
-            done
+            local detail
+            detail="$(printf '%s' "$output" | tr -d '\r' | tr '\n' '|' | cut -c1-3500)"
+            printf '::error title=verify %s::%s\n' "$target" "${detail//%/%%}"
         fi
         return 1
     fi
