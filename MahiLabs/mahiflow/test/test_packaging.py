@@ -199,7 +199,7 @@ def test_verifier_accepts_a_complete_bundle(tmp_path):
     bundle = tmp_path / 'MahiFlow'
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
-    _write_carchive(bundle / 'mahiflow',
+    _write_frozen_executable(bundle / 'mahiflow',
                     ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
                      'mahimesh.main', 'widgets.x', 'flowpilot.api'])
     # Packages that ship shared libraries appear as directories.
@@ -222,7 +222,7 @@ def test_verifier_detects_a_missing_platform_plugin(tmp_path):
     internal.mkdir(parents=True)
     (bundle / 'mahiflow').write_text('binary')
     (internal / 'resource_rc.py').write_text('# compiled resources')
-    _write_carchive(bundle / 'mahiflow',
+    _write_frozen_executable(bundle / 'mahiflow',
                     ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
                      'mahimesh.main', 'widgets.x', 'flowpilot.api'])
     (internal / 'ionicons_stub').write_text('icon')
@@ -366,31 +366,39 @@ def test_build_inputs_are_tracked_by_git():
 # The verifier must read a real PyInstaller archive, not a diagram of one
 # --------------------------------------------------------------------------- #
 
-def _write_carchive(path, module_names):
-    """Write a genuine CArchive using PyInstaller's own writer.
+def _write_frozen_executable(path, module_names):
+    """Write a genuine PyInstaller 6 layout with PyInstaller's own writers.
 
-    Synthetic directories hid the bug this guards: the first version of the
-    archive reader applied an arbitrary size filter and returned nothing, so
-    every pure-Python package looked missing.
+    PyInstaller 6 keeps pure-Python modules in a nested ``PYZ-00.pyz`` inside the
+    executable's CArchive. Synthetic directories, and even a CArchive holding the
+    modules directly, both hid the bug this guards: the verifier read the wrong
+    layer and reported every package as missing.
     """
     import importlib.util
     import marshal
     import struct
 
-    from PyInstaller.archive.writers import CArchiveWriter
+    from PyInstaller.archive.writers import CArchiveWriter, ZlibArchiveWriter
 
+    work = path.parent
     entries = []
+    code_dict = {}
     for name in module_names:
-        source = path.parent / f'{name.replace(".", "_")}.pyc'
+        stub = work / f'{name.replace(".", "_")}.pyc'
         code = compile(f'{name} = 1\n', name, 'exec')
-        with open(source, 'wb') as handle:
+        with open(stub, 'wb') as handle:
             handle.write(importlib.util.MAGIC_NUMBER)
             for chunk in (0, 0, 0):
                 handle.write(struct.pack('<I', chunk))
             marshal.dump(code, handle)
-        entries.append((name, str(source), False, 'M'))
+        code_dict[name] = code
+        entries.append((name, str(stub), 'PYMODULE'))
 
-    CArchiveWriter(str(path), entries, 'libpython3.11.so.1.0')
+    pyz = work / 'PYZ-00.pyz'
+    ZlibArchiveWriter(str(pyz), entries, code_dict=code_dict)
+
+    CArchiveWriter(str(path), [('PYZ-00.pyz', str(pyz), False, 'z')],
+                   'libpython3.11.so.1.0')
 
 
 @pytest.mark.parametrize('names', [
@@ -403,7 +411,7 @@ def test_verifier_reads_modules_out_of_a_real_archive(tmp_path, names):
 
     bundle = tmp_path / 'MahiFlow'
     bundle.mkdir()
-    _write_carchive(bundle / 'mahiflow', names)
+    _write_frozen_executable(bundle / 'mahiflow', names)
 
     found = verify_bundle._module_names_in_archive(bundle)
     expected = {n.split('.')[0] for n in names}
@@ -419,7 +427,7 @@ def test_verifier_accepts_a_bundle_whose_modules_live_in_the_archive(tmp_path):
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
 
-    _write_carchive(bundle / 'mahiflow',
+    _write_frozen_executable(bundle / 'mahiflow',
                     ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
                      'mahimesh.main', 'widgets.x', 'flowpilot.api'])
 
@@ -439,7 +447,7 @@ def test_verifier_still_rejects_a_bundle_missing_a_module_in_the_archive(tmp_pat
     bundle = tmp_path / 'MahiFlow'
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
-    _write_carchive(bundle / 'mahiflow', ['resource_rc', 'libmahi.__init__'])
+    _write_frozen_executable(bundle / 'mahiflow', ['resource_rc', 'libmahi.__init__'])
     for module in verify_bundle.REQUIRED_BINARY_PACKAGES:
         (internal / module).mkdir()
     plugins = internal / 'PySide6' / 'plugins' / 'platforms'
