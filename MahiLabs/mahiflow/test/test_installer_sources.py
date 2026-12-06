@@ -57,3 +57,15 @@ def test_inno_setup_inputs_exist():
         if not (PACKAGING / local).resolve().exists():
             missing.append(reference)
     assert missing == [], f'FlowPilot.iss refers to missing files: {missing}'
+
+
+def test_pyinstaller_command_is_not_split_by_slicing():
+    """Slicing a command array to separate it from its arguments is a footgun.
+
+    `$cmd[1..($cmd.Length-1)]` on a one-element array returns element 0 again,
+    so the invocation became `pyinstaller pyinstaller MahiFlow.spec` and
+    PyInstaller reported 'Script file pyinstaller does not exist'.
+    """
+    text = PS1.read_text()
+    assert '$PyInstaller[' not in text
+    assert '$PyInstallerExe @PyInstallerArgs' in text
