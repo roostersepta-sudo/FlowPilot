@@ -30,6 +30,17 @@ cd "$ROOT"
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
 
+# PyInstaller may only be importable as a module (pip in a venv without the
+# script directory on PATH) or only as a console script. Support both, and say
+# clearly which is missing rather than dying with "command not found".
+if command -v pyinstaller >/dev/null 2>&1; then
+    PYINSTALLER=(pyinstaller)
+elif python -c "import PyInstaller" 2>/dev/null; then
+    PYINSTALLER=(python -m PyInstaller)
+else
+    fail "PyInstaller not installed. Run: python -m pip install pyinstaller"
+fi
+
 # --------------------------------------------------------------------------
 # 0. Preconditions: generated files must exist or the freeze captures nothing.
 # --------------------------------------------------------------------------
@@ -39,7 +50,6 @@ say "Checking generated sources"
 for qss in ElegantDark.qss ElegantLight.qss; do
     [ -s "resources/$qss" ] || fail "resources/$qss missing or empty"
 done
-python -c "import PyInstaller" 2>/dev/null || fail "PyInstaller not installed. Run: pip install pyinstaller"
 
 # --------------------------------------------------------------------------
 # 1. Freeze both applications.
@@ -51,10 +61,10 @@ if [ "${SKIP_FREEZE:-0}" = "1" ]; then
     say "Skipping the freeze (SKIP_FREEZE=1); reusing $DIST"
 else
     say "Freezing MahiFlow"
-    pyinstaller packaging/MahiFlow.spec --noconfirm --distpath "$DIST" --workpath "$HERE/build"
+    "${PYINSTALLER[@]}" "$HERE/MahiFlow.spec" --noconfirm --distpath "$DIST" --workpath "$HERE/build"
 
     say "Freezing MahiMesh"
-    pyinstaller packaging/MahiMesh.spec --noconfirm --distpath "$DIST" --workpath "$HERE/build"
+    "${PYINSTALLER[@]}" "$HERE/MahiMesh.spec" --noconfirm --distpath "$DIST" --workpath "$HERE/build"
 fi
 
 [ -x "$DIST/MahiFlow/mahiflow" ] || fail "MahiFlow binary was not produced"
