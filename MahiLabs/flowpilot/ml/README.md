@@ -36,7 +36,11 @@ Ridge regression on engineered features — no GPU, no TensorFlow, no network,
 which is what lets the same code run in Anaconda, Colab and the desktop app.
 
 Each model reports its own **R²** and **median relative error**. Current worst
-case is 5.2% (heat-sink resistance); most are under 1%.
+case is 6.1% (airfoil drag coefficient); the worst R² is 0.9546 (heat-sink
+heat-transfer coefficient). Six of the ten models reproduce their correlation
+to under 0.05%, and most outputs are within 1%. Recompute these from
+`service.listModels()` rather than editing them by hand — this line previously
+said 5.2% (heat-sink resistance) and was wrong on both the number and the model.
 
 Three outputs are **computed, not fitted**, because a polynomial cannot
 represent them: L/D (a ratio of two outputs), pump specific speed, and the
