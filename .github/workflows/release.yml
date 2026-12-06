@@ -229,16 +229,42 @@ jobs:
           name: windows-dist
           path: release-assets
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
       - name: Verify what is about to be published
         run: |
-          set -euo pipefail
+          set -uo pipefail
           ls -lh release-assets
+
+          # Every failure path here has to speak: a bare `exit 1` from this step
+          # produced nothing but "Process completed with exit code 1", which
+          # says nothing about which artifact was rejected or why.
+          status=0
           for f in release-assets/*.tar.gz; do
             [ -e "$f" ] || continue
-            python MahiLabs/tools/verify_bundle.py "$f" --platform linux
+            # Per-file, not the running total: after a failure the flag stays
+            # non-zero and the next good artifact would be reported as bad.
+            this=0
+            output="$(python MahiLabs/tools/verify_bundle.py "$f" --platform linux 2>&1)" || this=$?
+            if [ "$this" -ne 0 ]; then
+              status=1
+              echo "$output"
+              echo "::error title=verify $(basename "$f")::$(echo "$output" | tr '\n' '|' | cut -c1-2500)"
+            fi
           done
+
           # A zero-byte artifact is a failed upload, not a small program.
-          find release-assets -type f -size -10k -print -exec false {} +
+          while IFS= read -r small; do
+            echo "::error title=suspiciously small::$small is under 10 KB"
+            status=1
+          done < <(find release-assets -type f -size -10k)
+
+          for f in release-assets/*; do
+            echo "publishing $(basename "$f") $(( $(stat -c%s "$f") / 1024 / 1024 )) MB"
+          done
+          exit "$status"
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2
