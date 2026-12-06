@@ -129,7 +129,9 @@ jobs:
           path: |
             MahiLabs/packaging/dist/*.tar.gz
             MahiLabs/packaging/dist/*.deb
-            MahiLabs/packaging/dist/*.AppImage
+            # Only the built application, not appimagetool-*.AppImage, which is a
+            # downloaded build tool that happens to live in dist/ too.
+            MahiLabs/packaging/dist/FlowPilot-*.AppImage
           if-no-files-found: error
           retention-days: 14
 
