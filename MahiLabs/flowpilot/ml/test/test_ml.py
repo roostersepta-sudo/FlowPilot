@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-BARAM = Path(__file__).resolve().parents[3]   # test/ -> ml/ -> flowpilot/ -> baram/
-sys.path.insert(0, str(BARAM))
+ROOT = Path(__file__).resolve().parents[3]    # test/ -> ml/ -> flowpilot/ -> MahiLabs/
+sys.path.insert(0, str(ROOT))
 
 from flowpilot.ml import models, service  # noqa: E402
 
@@ -295,7 +295,7 @@ def test_environment_info_is_reported():
 
 def test_models_need_nothing_but_numpy():
     """Portability claim: the model module imports no sklearn/torch/tf."""
-    source = (BARAM / 'flowpilot' / 'ml' / 'models.py').read_text(encoding='utf-8')
+    source = (ROOT / 'flowpilot' / 'ml' / 'models.py').read_text(encoding='utf-8')
     for forbidden in ('import torch', 'import tensorflow', 'import sklearn'):
         assert forbidden not in source, f'models.py must stay dependency-light ({forbidden})'
 
@@ -309,7 +309,7 @@ def test_models_need_nothing_but_numpy():
 # it names must exist, and every model must supply the fields it renders.
 # --------------------------------------------------------------------------- #
 
-PAGE = BARAM / 'mahiflow' / 'view' / 'results' / 'ml' / 'ml_prediction_page.py'
+PAGE = ROOT / 'mahiflow' / 'view' / 'results' / 'ml' / 'ml_prediction_page.py'
 
 
 def test_page_calls_only_real_service_functions():
