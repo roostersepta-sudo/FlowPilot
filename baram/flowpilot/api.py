@@ -305,7 +305,42 @@ def predict_with_model(name: str, body: PredictRequest = Body(default=None)):
 @app.get('/ml/models/{name}/suggest', dependencies=[Depends(require_key)])
 def suggest_ml_inputs(name: str):
     from flowpilot.ml import service
-    return {'inputs': service.suggestInputs(name, _session)}
+    # Includes which values came from the case and which are defaults, so a
+    # client can show "6 of 6 filled from the case" instead of silently
+    # presenting defaults as facts.
+    return service.suggestInputsDetailed(name, _session)
+
+
+@app.get('/ml/recommend', dependencies=[Depends(require_key)])
+def recommend_ml_models(includeExternal: bool = True, includeDatasets: bool = False):
+    """Rank models against the open case."""
+    from flowpilot.ml import service
+    return service.recommendModels(currentSession() if _session is not None else None,
+                                   includeExternal=includeExternal,
+                                   includeDatasets=includeDatasets)
+
+
+@app.post('/ml/recommend', dependencies=[Depends(require_key)])
+def recommend_ml_models_for_profile(profile: Dict[str, Any] = Body(default=None),
+                                    includeExternal: bool = True,
+                                    includeDatasets: bool = False):
+    """Rank models against a case described explicitly.
+
+    For a notebook or an assistant that knows the setup but has no case open:
+    pass solverType, transient, timeSteps, turbulenceModel, multiphase, energy
+    and boundaryTypes.
+    """
+    from flowpilot.ml import service
+    return service.recommendModels(None, profile=profile or {},
+                                   includeExternal=includeExternal,
+                                   includeDatasets=includeDatasets)
+
+
+@app.get('/ml/inventory', dependencies=[Depends(require_key)])
+def ml_inventory():
+    """Every model and dataset known to Mahi Labs, bundled or external."""
+    from flowpilot.ml import service
+    return service.modelInventory()
 
 
 @app.post('/ml/models/{name}/compare', dependencies=[Depends(require_key)])

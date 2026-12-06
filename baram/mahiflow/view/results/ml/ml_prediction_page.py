@@ -3,10 +3,15 @@
 """
 ML prediction page (Results → ML Predictions).
 
-Lets a user pick one of the bundled surrogate models, adjust its parameters
-with ordinary controls (a slider paired with a spin box, so coarse and precise
-entry both work), and see the prediction, its accuracy and — where the case has
-solved results — how far it is from the simulation.
+Lets a user pick one of the pre-trained models, adjust its parameters with
+ordinary controls (a slider paired with a spin box, so coarse and precise entry
+both work), and see the prediction, its accuracy and — where the case has solved
+results — how far it is from the simulation.
+
+The top of the page recommends models for the open case: each row says how well
+the model fits (0-100), why, and offers to apply it with the case's own values
+already filled in. The page opens on the best fit, so the first thing a user
+sees is a model that applies to their problem rather than an alphabetical list.
 
 The page builds itself from each model's declared parameters. Nothing here
 hardcodes a parameter list: adding a model in ``flowpilot/ml/models.py`` makes
@@ -20,9 +25,10 @@ the number and names of the controls are not known until runtime.
 import logging
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
-                               QGroupBox, QHBoxLayout, QLabel, QPushButton,
-                               QScrollArea, QSizePolicy, QSlider, QVBoxLayout,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+                               QFrame, QGroupBox, QHBoxLayout, QLabel,
+                               QPushButton, QScrollArea, QSizePolicy, QSlider,
+                               QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
 from flowpilot.ml import models, service
@@ -163,6 +169,56 @@ class MLPredictionPage(ContentPage):
         self._subtitle.setStyleSheet('color: palette(placeholder-text);')
         layout.addWidget(self._subtitle)
 
+        # -- recommendation -----------------------------------------------
+        self._recommendationBox = QGroupBox(
+            self.tr('Recommended for this case'))
+        recommendationLayout = QVBoxLayout(self._recommendationBox)
+
+        self._caseSummary = QLabel()
+        self._caseSummary.setWordWrap(True)
+        recommendationLayout.addWidget(self._caseSummary)
+
+        self._recommendTable = QTableWidget(0, 3)
+        self._recommendTable.setHorizontalHeaderLabels(
+            [self.tr('Model'), self.tr('Fit'), self.tr('Why')])
+        self._recommendTable.verticalHeader().setVisible(False)
+        self._recommendTable.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows)
+        self._recommendTable.setEditTriggers(
+            QTableWidget.EditTrigger.NoEditTriggers)
+        self._recommendTable.setMaximumHeight(170)
+        self._recommendTable.horizontalHeader().setStretchLastSection(True)
+        self._recommendTable.setColumnWidth(0, 190)
+        self._recommendTable.setColumnWidth(1, 54)
+        recommendationLayout.addWidget(self._recommendTable)
+
+        buttons = QHBoxLayout()
+        self._useRecommendationButton = QPushButton(
+            self.tr('Use this model with the case values'))
+        self._useRecommendationButton.setToolTip(
+            self.tr('Select the recommended model and fill in every parameter '
+                    'the case can supply.'))
+        buttons.addWidget(self._useRecommendationButton)
+
+        self._showExternal = QCheckBox(self.tr('Include models that need install'))
+        self._showExternal.setChecked(True)
+        self._showExternal.setToolTip(
+            self.tr('NVIDIA PhysicsNeMo, DeepMind MeshGraphNets, FNO and DeepXDE '
+                    'are listed with the command that installs them. They are '
+                    'not bundled.'))
+        buttons.addWidget(self._showExternal)
+        buttons.addStretch(1)
+        recommendationLayout.addLayout(buttons)
+
+        self._recommendationNotes = QLabel()
+        self._recommendationNotes.setWordWrap(True)
+        self._recommendationNotes.setStyleSheet('color: palette(placeholder-text);')
+        recommendationLayout.addWidget(self._recommendationNotes)
+
+        layout.addWidget(self._recommendationBox)
+
+        self._recommendations = []
+
         # -- model chooser -------------------------------------------------
         chooser = QHBoxLayout()
         chooser.addWidget(QLabel(self.tr('Model')))
@@ -243,6 +299,7 @@ class MLPredictionPage(ContentPage):
 
         self._connectSignalsSlots()
         self._loadModels()
+        self._refreshRecommendations()
 
     # -- construction ------------------------------------------------------
     def _connectSignalsSlots(self):
@@ -250,6 +307,101 @@ class MLPredictionPage(ContentPage):
         self._resetButton.clicked.connect(self._reset)
         self._caseButton.clicked.connect(self._useCaseValues)
         self._compareButton.clicked.connect(self._compare)
+        self._useRecommendationButton.clicked.connect(self._useRecommendation)
+        self._showExternal.toggled.connect(self._refreshRecommendations)
+
+    def _refreshRecommendations(self):
+        """Rank the models against the open case and show the result."""
+        session = _caseSession(Project.instance())
+        includeExternal = self._showExternal.isChecked()
+
+        try:
+            result = service.recommendModels(session, includeExternal=includeExternal)
+        except Exception as e:
+            logger.exception('recommendation failed')
+            self._caseSummary.setText(self.tr(f'Could not read the case: {e}'))
+            return
+
+        self._recommendations = result['recommendations']
+
+        profile = result['profile']
+        self._caseSummary.setText(self._describeProfile(profile))
+
+        table = self._recommendTable
+        table.setRowCount(0)
+        for recommendation in self._recommendations:
+            row = table.rowCount()
+            table.insertRow(row)
+
+            name = QTableWidgetItem(recommendation['displayName'])
+            if not recommendation['available']:
+                name.setToolTip(self.tr(
+                    'Not bundled. Install with: {cmd}')
+                    .format(cmd=recommendation.get('requires') or ''))
+            table.setItem(row, 0, name)
+
+            score = QTableWidgetItem(str(recommendation['score']))
+            score.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            table.setItem(row, 1, score)
+
+            # The first failing or strongest reason is what the user needs, not
+            # all six contributions.
+            why = recommendation['reasons'][0][0] if recommendation['reasons'] else ''
+            insufficient = [t for t, _ in recommendation['reasons']
+                            if t.startswith(('steady-state', 'does not apply'))]
+            if insufficient:
+                why = insufficient[0]
+            table.setItem(row, 2, QTableWidgetItem(why))
+
+        if self._recommendations:
+            table.selectRow(0)
+            self._applyRecommendedModel(self._recommendations[0], useCaseValues=True)
+
+        self._recommendationNotes.setText(' '.join(result['notes']))
+
+    def _describeProfile(self, profile):
+        """One sentence about the case, in the terms the ranking uses."""
+        parts = [profile.get('solverKind', 'unknown')]
+        parts.append('transient' if profile.get('transient') else 'steady')
+        if profile.get('turbulenceModel'):
+            parts.append(profile['turbulenceModel'])
+        if profile.get('multiphase'):
+            parts.append('multiphase')
+        if profile.get('energy'):
+            parts.append('with energy')
+        classes = profile.get('classes') or []
+        if classes:
+            parts.append('/'.join(classes))
+
+        text = self.tr('This case is: ') + ', '.join(parts) + '.'
+        if not profile.get('boundaryTypes'):
+            text += ' ' + self.tr(
+                'No boundaries were found, so the internal/external distinction '
+                'could not be made.')
+        return text
+
+    def _useRecommendation(self):
+        row = self._recommendTable.currentRow()
+        if 0 <= row < len(self._recommendations):
+            self._applyRecommendedModel(self._recommendations[row], useCaseValues=True)
+
+    def _applyRecommendedModel(self, recommendation, useCaseValues=False):
+        """Select a recommended model in the chooser below."""
+        if not recommendation['available']:
+            # It is a suggestion to install something, not something to run.
+            self._statusLabel.setText(self.tr(
+                '{name} is not bundled. To use it: {cmd}')
+                .format(name=recommendation['displayName'],
+                        cmd=recommendation.get('requires') or ''))
+            return
+
+        index = self._modelCombo.findData(recommendation['name'])
+        if index < 0:
+            return
+
+        self._modelCombo.setCurrentIndex(index)
+        if useCaseValues:
+            self._useCaseValues()
 
     def _loadModels(self):
         self._modelCombo.blockSignals(True)

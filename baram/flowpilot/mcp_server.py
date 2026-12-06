@@ -203,6 +203,46 @@ def build_server():
         return service.compareWithResults(model, metric, _current().path,
                                           inputs or {}, variable=variable)
 
+    @server.tool(description='Recommend which ML models fit the open case, with a '
+                             '0-100 score, the reasons behind it, and the '
+                             'parameters to use. Call this before predict().')
+    @_tool
+    def recommend_models(includeExternal: bool = True,
+                         includeDatasets: bool = False) -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.recommendModels(_current(), includeExternal=includeExternal,
+                                       includeDatasets=includeDatasets)
+
+    @server.tool(description='Recommend models for a case described by hand, when '
+                             'no case is open: solverType, transient, timeSteps, '
+                             'turbulenceModel, multiphase, energy, boundaryTypes.')
+    @_tool
+    def recommend_models_for_setup(solverType: str = 'pressureBased',
+                                   transient: bool = False,
+                                   timeSteps: int = 1,
+                                   turbulenceModel: str = '',
+                                   multiphase: bool = False,
+                                   energy: bool = False,
+                                   boundaryTypes: Optional[List[str]] = None,
+                                   includeExternal: bool = True) -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.recommendModels(
+            None,
+            profile={'solverType': solverType, 'transient': transient,
+                     'timeSteps': timeSteps, 'turbulenceModel': turbulenceModel,
+                     'multiphase': multiphase, 'energy': energy,
+                     'boundaryTypes': boundaryTypes or []},
+            includeExternal=includeExternal)
+
+    @server.tool(description='List every model and dataset Mahi Labs knows about, '
+                             'including external ones (NVIDIA PhysicsNeMo, DeepMind '
+                             'MeshGraphNets, FNO, DeepXDE) and the benchmarks '
+                             '(AirfRANS, DrivAerML, CFDBench, PDEBench).')
+    @_tool
+    def ml_inventory() -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.modelInventory()
+
     # -- guidance --------------------------------------------------------
     @server.tool(description='Report problems that would stop the case from running.')
     @_tool

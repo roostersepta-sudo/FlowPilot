@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from flowpilot.ml import models
+from flowpilot.ml import models, recommend as recommender
 from flowpilot.session import CaseError
 
 
@@ -78,27 +78,71 @@ def suggestInputs(modelName: str, session=None) -> Dict[str, float]:
     This is the difference between a form the user must fill in and one that
     already knows their pipe diameter. Only inputs that genuinely map onto a
     case setting are filled; the rest keep their defaults.
+
+    Use :func:`suggestInputsDetailed` when you want to show which values came
+    from the case and which are defaults.
     """
+    return suggestInputsDetailed(modelName, session)['inputs']
+
+
+def suggestInputsDetailed(modelName: str, session=None) -> Dict[str, Any]:
+    """As suggestInputs(), plus where each value came from and what is missing."""
     model = models.get(modelName)
-    values = {p.name: p.default for p in model.parameters}
+    defaults = {p.clamp(p.default) for p in model.parameters}
+    values = {p.name: p.clamp(p.default) for p in model.parameters}
 
     if session is None:
-        return values
+        return {'model': modelName, 'inputs': values, 'sources': {},
+                'unfilled': [p.name for p in model.parameters],
+                'fromCase': []}
 
-    def read(path, fallback=None):
-        try:
-            return float(session.db.getValue(path))
-        except Exception:
-            return fallback
+    seeded = recommender.inputsForSession(modelName, session)
 
-    # Physical properties that a case really does define.
-    density = read('/materials/material/density/constant')
+    # Physical properties a case really does define, even when the profile did
+    # not manage to read a full case description.
+    try:
+        density = float(session.db.getValue('/materials/material/density/constant'))
+        for param in model.parameters:
+            if param.name == 'density':
+                seeded['inputs']['density'] = param.clamp(density)
+                seeded['sources']['density'] = 'material density in the case'
+    except Exception:
+        pass
 
-    for param in model.parameters:
-        if param.name == 'density' and density:
-            values['density'] = param.clamp(density)
+    values.update(seeded['inputs'])
+    fromCase = sorted(seeded['inputs'])
 
-    return values
+    return {'model': modelName, 'inputs': values, 'sources': seeded['sources'],
+            'unfilled': seeded['unfilled'], 'fromCase': fromCase}
+
+
+def recommendModels(session=None, profile: Optional[Dict[str, Any]] = None,
+                    includeExternal: bool = True,
+                    includeDatasets: bool = False) -> Dict[str, Any]:
+    """Rank the models against the open case (or an explicit profile).
+
+    With a session, the case decides the ranking. With a ``profile`` dict, the
+    caller describes the case directly — useful from a notebook or from an
+    assistant that already knows the setup.
+    """
+    if profile is not None:
+        parsed = recommender.CaseProfile()
+        for key, value in profile.items():
+            if hasattr(parsed, key):
+                setattr(parsed, key, value)
+    elif session is not None:
+        parsed = recommender.profileFromSession(session)
+    else:
+        parsed = recommender.CaseProfile()
+        parsed.missing.append('case')
+
+    return recommender.recommend(parsed, includeExternal=includeExternal,
+                                 includeDatasets=includeDatasets)
+
+
+def modelInventory() -> Dict[str, Any]:
+    """Every model and dataset on the shelf, applicable or not."""
+    return recommender.describeInventory()
 
 
 # --------------------------------------------------------------------------- #
