@@ -256,9 +256,50 @@ def verify(dist: Path, platform: str) -> int:
     return report.done(subject)
 
 
+def describe(dist: Path) -> int:
+    """Print what the verifier can see, for diagnosing an unexpected failure."""
+    print(f'inspecting: {dist}')
+    if not dist.is_dir():
+        print('  not a directory')
+        return 1
+
+    files = sorted(p for p in list(dist.glob('*')) + list(dist.glob('*/*'))
+                   if p.is_file())
+    for candidate in files[:15]:
+        print(f'  file: {candidate.relative_to(dist)}  {candidate.stat().st_size} bytes')
+
+    try:
+        from PyInstaller.archive.readers import CArchiveReader
+    except ImportError:
+        print('  PyInstaller not importable; cannot read the archive')
+        return 1
+
+    for candidate in files:
+        try:
+            toc = CArchiveReader(str(candidate)).toc
+        except Exception as exc:
+            continue
+        print(f'  CArchive in {candidate.name}: {len(toc)} entries')
+        for name, entry in list(toc.items())[:12]:
+            print(f'    {name!r} -> {entry[:3] if isinstance(entry, tuple) else entry}')
+        for name, entry in toc.items():
+            if str(name).lower().endswith('.pyz'):
+                try:
+                    from PyInstaller.archive.readers import ZlibArchiveReader
+                    inner = ZlibArchiveReader(str(candidate), start_offset=entry[0]).toc
+                    print(f'    nested {name}: {len(inner)} modules: '
+                          f'{sorted(inner)[:10]}')
+                except Exception as exc:
+                    print(f'    nested {name}: could not read ({exc})')
+    print(f'  module names found: {sorted(_module_names_in_archive(dist))}')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         description='Verify a FlowPilot build is complete')
+    parser.add_argument('--describe', action='store_true',
+                        help='print what is inside the bundle, for diagnosis')
     parser.add_argument('dist', type=Path,
                         help='dist directory, archive, or binary')
     parser.add_argument('--platform', default='linux',
@@ -268,6 +309,9 @@ def main():
     if not args.dist.exists():
         print(f'not found: {args.dist}')
         return 1
+
+    if args.describe:
+        return describe(args.dist)
 
     return verify(args.dist, args.platform)
 
