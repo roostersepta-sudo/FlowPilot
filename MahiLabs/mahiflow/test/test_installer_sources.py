@@ -36,7 +36,12 @@ def test_wix_references_only_component_groups_it_defines():
 def test_wix_variables_are_all_supplied_by_the_build():
     """Every $(var.X) in the WiX source needs a -d X= on the wix command line."""
     used = set(re.findall(r'\$\(var\.([A-Za-z0-9_]+)\)', WXS.read_text()))
-    supplied = set(re.findall(r'-d\s+([A-Za-z0-9_]+)=', PS1.read_text()))
+    script = PS1.read_text()
+    supplied = set(re.findall(r'-d\s+([A-Za-z0-9_]+)=', script))
+    # The bind paths are also supplied as a table that -d is generated from.
+    table = re.search(r'\$bindPaths = \[ordered\]@\{(.*?)\n\}', script, re.DOTALL)
+    if table:
+        supplied |= set(re.findall(r'^\s*([A-Za-z0-9_]+)\s*=', table.group(1), re.MULTILINE))
     assert used <= supplied, f'never supplied by build_windows.ps1: {used - supplied}'
 
 
@@ -69,3 +74,23 @@ def test_pyinstaller_command_is_not_split_by_slicing():
     text = PS1.read_text()
     assert '$PyInstaller[' not in text
     assert '$PyInstallerExe @PyInstallerArgs' in text
+
+
+def test_harvested_directories_are_passed_with_a_trailing_separator():
+    """`<Files Include="$(var.X)**">` needs X to end with a separator.
+
+    Without it the harvester looks for a file named after the directory and the
+    build fails with WIX0103 "Cannot find the input file '<dir>'".
+    """
+    text = PS1.read_text()
+    assert 'DirectorySeparatorChar' in text
+    assert 'MahiFlowSource = (Join-Path $Dist "MahiFlow") + [IO.Path]::DirectorySeparatorChar' in text
+
+
+def test_wix_files_wildcards_are_not_escaped():
+    """The wildcard must reach WiX as `**`, directly after the variable."""
+    includes = re.findall(r'<Files Include="([^"]+)"', WXS.read_text())
+    assert includes, 'no <Files> element to harvest the frozen trees'
+    for include in includes:
+        assert include.endswith(')**'), include
+        assert chr(92) not in include, include
