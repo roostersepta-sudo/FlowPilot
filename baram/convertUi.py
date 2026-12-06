@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 import subprocess
 
-FOLDERS = ['baramFlow/view', 'baramMesh/view', 'widgets']
+FOLDERS = ['mahiflow/view', 'mahimesh/view', 'widgets']
 
 force_update = False
 if len(sys.argv) > 1 and sys.argv[1] == '-f':
@@ -13,7 +13,7 @@ if len(sys.argv) > 1 and sys.argv[1] == '-f':
 
 # Convert Translation Files
 print('>> Convert Translation Files')
-for ts in Path('resources', 'locale').glob('baram_*.ts'):
+for ts in Path('resources', 'locale').glob('mahi_*.ts'):
     qm = ts.with_suffix('.qm')
     if not force_update and qm.is_file() and qm.stat().st_mtime >= ts.stat().st_mtime:
         print(f'  Skipping...   {ts} -> {qm}, Already Up-to-date')

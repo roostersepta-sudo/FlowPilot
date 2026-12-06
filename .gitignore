@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+*.egg-info/
+
+# Generated Qt artifacts (see convertUi.py)
+*_ui.py
+*_rc.py
+*.qm
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# FlowPilot runtime artifacts
+*.h5.bak
+.FlowPilot/

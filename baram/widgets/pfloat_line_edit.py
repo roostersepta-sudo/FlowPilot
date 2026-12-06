@@ -5,7 +5,7 @@ from PySide6.QtCore import QRegularExpression
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import QLineEdit
 
-from libbaram.pfloat import PFloat
+from libmahi.pfloat import PFloat
 
 FLOAT = r'^[-+]?\d*\.?\d+([eE][-+]?\d+)?$'
 PARAMETER = r'^\$[A-Z_][A-Z0-9_]*$'

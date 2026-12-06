@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QDialog, QListWidgetItem
 from PySide6.QtCore import Qt, Signal
 
 from .multi_selector_dialog_ui import Ui_MultiSelectorDialog
-from libbaram.sort_utils import naturalKey
+from libmahi.sort_utils import naturalKey
 
 
 class ListDataRole(IntEnum):
