@@ -177,12 +177,21 @@ def _module_names_in_archive(tree: Path) -> set:
         for candidate in [p for p in list(tree.glob('*')) + list(tree.glob('*/*'))
                           if p.is_file()]:
             try:
-                toc = CArchiveReader(str(candidate)).toc
+                reader = CArchiveReader(str(candidate))
             except Exception:
                 continue
-            for name, entry in toc.items():
-                if str(name).lower().endswith('.pyz') and entry:
-                    found |= _modules_in_zlib_archive(candidate, entry[0])
+            for name in reader.toc:
+                if not str(name).lower().endswith('.pyz'):
+                    continue
+                # The PYZ offset is relative to the archive start, not the file
+                # start; opening at the bare entry offset reads garbage and the
+                # PYZ magic check fails. open_embedded_archive applies the
+                # correct base, which is why it is used here.
+                try:
+                    embedded = reader.open_embedded_archive(name)
+                except Exception:
+                    continue
+                found |= {str(module).split('.')[0].lower() for module in embedded.toc}
 
     if found:
         return found

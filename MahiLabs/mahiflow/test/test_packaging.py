@@ -366,7 +366,7 @@ def test_build_inputs_are_tracked_by_git():
 # The verifier must read a real PyInstaller archive, not a diagram of one
 # --------------------------------------------------------------------------- #
 
-def _write_frozen_executable(path, module_names):
+def _write_frozen_executable(path, module_names, bootloader_bytes=0):
     """Write a genuine PyInstaller 6 layout with PyInstaller's own writers.
 
     PyInstaller 6 keeps pure-Python modules in a nested ``PYZ-00.pyz`` inside the
@@ -376,11 +376,18 @@ def _write_frozen_executable(path, module_names):
     """
     import importlib.util
     import marshal
+    import pathlib
     import struct
 
     from PyInstaller.archive.writers import CArchiveWriter, ZlibArchiveWriter
 
-    work = path.parent
+    import tempfile
+
+    # Scratch space outside the bundle: a loose .pyz inside it would be found by
+    # the verifier's standalone-PYZ path and quietly bypass the CArchive logic
+    # under test. That is exactly why an earlier version of this test passed
+    # while CI, which has no loose PYZ, failed.
+    work = pathlib.Path(tempfile.mkdtemp(prefix='carchive-'))
     entries = []
     code_dict = {}
     for name in module_names:
@@ -394,11 +401,36 @@ def _write_frozen_executable(path, module_names):
         code_dict[name] = code
         entries.append((name, str(stub), 'PYMODULE'))
 
-    pyz = work / 'PYZ-00.pyz'
+    # CI's build produced a PYZ named 'PYZ.pyz' with runtime hooks ahead of it in
+    # the CArchive, which is why the entry offset is relative to the archive
+    # start and not to the file start. Reproduce that here: a PYZ-only archive
+    # at offset 0 hides the bug, because the two offsets coincide.
+    pyz = work / 'PYZ.pyz'
     ZlibArchiveWriter(str(pyz), entries, code_dict=code_dict)
 
-    CArchiveWriter(str(path), [('PYZ-00.pyz', str(pyz), False, 'z')],
-                   'libpython3.11.so.1.0')
+    # The stub must be large enough that the PYZ's offset within the CArchive
+    # differs from its offset within the file. With a tiny stub the two are
+    # nearly equal and a bug that confuses them still passes.
+    hook = work / 'pyi_rth_stub'
+    with open(hook, 'wb') as handle:
+        handle.write(importlib.util.MAGIC_NUMBER)
+        for chunk in (0, 0, 0):
+            handle.write(struct.pack('<I', chunk))
+        marshal.dump(compile('hook = True\n' * 400, 'pyi_rth_stub', 'exec'), handle)
+
+    # Write the archive on its own, then prepend a stand-in bootloader. A real
+    # executable is bootloader + archive, so the archive does not begin at file
+    # offset 0. Reading the PYZ at its bare TOC offset rather than at
+    # archive_start + offset works only when that prefix is empty — which is why
+    # every earlier version of this test passed while the CI build failed with
+    # "PYZ magic pattern mismatch".
+    staged = work / '_archive_only'
+    CArchiveWriter(
+        str(staged),
+        [('pyi_rth_stub', str(hook), False, 'm'),
+         ('PYZ.pyz', str(pyz), False, 'z')],
+        'libpython3.11.so.1.0')
+    path.write_bytes(b'\x7fELF' + b'\x00' * bootloader_bytes + staged.read_bytes())
 
 
 @pytest.mark.parametrize('names', [
@@ -411,7 +443,7 @@ def test_verifier_reads_modules_out_of_a_real_archive(tmp_path, names):
 
     bundle = tmp_path / 'MahiFlow'
     bundle.mkdir()
-    _write_frozen_executable(bundle / 'mahiflow', names)
+    _write_frozen_executable(bundle / 'mahiflow', names, bootloader_bytes=60000)
 
     found = verify_bundle._module_names_in_archive(bundle)
     expected = {n.split('.')[0] for n in names}
