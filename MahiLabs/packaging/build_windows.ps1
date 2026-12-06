@@ -29,14 +29,22 @@ function Fail($msg) {
     exit 1
 }
 
-# PyInstaller may be a console script on PATH or only importable as a module.
-$PyInstaller = $null
+# PyInstaller may be a console script on PATH or only importable as a module,
+# so the command and its leading arguments are kept apart. Slicing a combined
+# array to split them is what produced `pyinstaller pyinstaller MahiFlow.spec`:
+# on a one-element array the slice returns the element again.
+$PyInstallerExe = $null
+$PyInstallerArgs = @()
 if (Get-Command pyinstaller -ErrorAction SilentlyContinue) {
-    $PyInstaller = @("pyinstaller")
+    $PyInstallerExe = "pyinstaller"
 } else {
     python -c "import PyInstaller" 2>$null
-    if ($LASTEXITCODE -eq 0) { $PyInstaller = @("python", "-m", "PyInstaller") }
-    else { Fail "PyInstaller not installed. Run: python -m pip install pyinstaller" }
+    if ($LASTEXITCODE -eq 0) {
+        $PyInstallerExe = "python"
+        $PyInstallerArgs = @("-m", "PyInstaller")
+    } else {
+        Fail "PyInstaller not installed. Run: python -m pip install pyinstaller"
+    }
 }
 
 Set-Location $Root
@@ -59,11 +67,11 @@ if ($SkipFreeze) {
     Say "Skipping the freeze; reusing $Dist"
 } else {
     Say "Freezing MahiFlow"
-    & $PyInstaller[0] $PyInstaller[1..($PyInstaller.Length-1)] (Join-Path $Here "MahiFlow.spec") --noconfirm --distpath $Dist --workpath $Build
+    & $PyInstallerExe @PyInstallerArgs (Join-Path $Here "MahiFlow.spec") --noconfirm --distpath $Dist --workpath $Build
     if ($LASTEXITCODE -ne 0) { Fail "PyInstaller failed for MahiFlow" }
 
     Say "Freezing MahiMesh"
-    & $PyInstaller[0] $PyInstaller[1..($PyInstaller.Length-1)] (Join-Path $Here "MahiMesh.spec") --noconfirm --distpath $Dist --workpath $Build
+    & $PyInstallerExe @PyInstallerArgs (Join-Path $Here "MahiMesh.spec") --noconfirm --distpath $Dist --workpath $Build
     if ($LASTEXITCODE -ne 0) { Fail "PyInstaller failed for MahiMesh" }
 }
 
