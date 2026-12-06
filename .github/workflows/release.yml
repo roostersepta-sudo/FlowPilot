@@ -53,12 +53,13 @@ jobs:
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
             # Read the single source of truth the application itself uses.
-            version=$(python - <<'PY'
-            import re, pathlib
-            src = pathlib.Path('MahiLabs/app_properties.py').read_text()
-            print(re.search(r"APP_VERSION\s*=\s*'([^']+)'", src).group(1))
-            PY
-            )
+            # No heredoc here: a heredoc inside $( ) needs its closing delimiter
+            # at column zero, which YAML indentation makes impossible.
+            version=$(sed -n "s/^APP_VERSION *= *'\([^']*\)'.*/\1/p" MahiLabs/app_properties.py)
+            if [ -z "$version" ]; then
+              echo "could not read APP_VERSION from MahiLabs/app_properties.py" >&2
+              exit 1
+            fi
             echo "version=$version" >> "$GITHUB_OUTPUT"
           fi
 

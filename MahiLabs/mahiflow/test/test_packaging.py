@@ -206,3 +206,69 @@ def test_verifier_detects_a_missing_platform_plugin(tmp_path):
     (internal / 'ionicons_stub').write_text('icon')
 
     assert verify_bundle.verify(bundle, 'linux') == 1
+
+
+# --------------------------------------------------------------------------- #
+# The workflow's shell must parse
+# --------------------------------------------------------------------------- #
+
+def test_every_workflow_shell_script_parses():
+    """A syntax error in a `run:` block fails the whole release in about nine
+    seconds, which is exactly how this was found: a heredoc inside $( ) whose
+    closing delimiter YAML had indented."""
+    import subprocess
+    import tempfile
+
+    try:
+        import yaml
+    except ImportError:
+        pytest.skip('PyYAML not installed')
+
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))
+    failures = []
+    for job, config in workflow['jobs'].items():
+        for index, step in enumerate(config.get('steps', [])):
+            script = step.get('run')
+            if not script or step.get('shell', 'bash') not in ('bash', None):
+                continue
+            with tempfile.NamedTemporaryFile('w', suffix='.sh', delete=False) as handle:
+                handle.write(script)
+                path = handle.name
+            result = subprocess.run(['bash', '-n', path], capture_output=True, text=True)
+            if result.returncode != 0:
+                failures.append(f'{job}[{index}]: {result.stderr.strip()}')
+
+    assert not failures, 'workflow shell syntax errors:\n' + '\n'.join(failures)
+
+
+def test_workflow_version_step_actually_outputs_a_version():
+    """Parsing cleanly is not the same as working: this runs the step and checks
+    that it writes a plausible version to GITHUB_OUTPUT."""
+    import os
+    import subprocess
+    import tempfile
+
+    try:
+        import yaml
+    except ImportError:
+        pytest.skip('PyYAML not installed')
+
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))
+    step = next(s for s in workflow['jobs']['version']['steps'] if s.get('id') == 'v')
+
+    with tempfile.TemporaryDirectory() as tmp:
+        script = Path(tmp) / 'step.sh'
+        script.write_text(step['run'], encoding='utf-8')
+        output = Path(tmp) / 'out.txt'
+        output.write_text('', encoding='utf-8')
+
+        env = dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_REF_TYPE='')
+        result = subprocess.run(['bash', str(script)], capture_output=True,
+                                text=True, env=env, cwd=MAHI.parent)
+
+        assert result.returncode == 0, f'the version step failed: {result.stderr}'
+        written = output.read_text(encoding='utf-8')
+        match = re.search(r'version=(\S+)', written)
+        assert match, f'no version was written to GITHUB_OUTPUT: {written!r}'
+        assert re.fullmatch(r'\d+\.\d+\.\d+', match.group(1)), (
+            f'the version step produced {match.group(1)!r}, which is not a release version')
