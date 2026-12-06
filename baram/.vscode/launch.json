@@ -5,10 +5,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "baramFlow",
+            "name": "mahiflow",
             "type": "debugpy",
             "request": "launch",
-            "module": "baramFlow.main",
+            "module": "mahiflow.main",
             "linux" : {
                 "env": {
                     "QT_QPA_PLATFORM": "xcb"
@@ -16,10 +16,10 @@
             }
         },
         {
-            "name": "baramMesh",
+            "name": "mahimesh",
             "type": "debugpy",
             "request": "launch",
-            "module": "baramMesh.main",
+            "module": "mahimesh.main",
             "linux" : {
                 "env": {
                     "QT_QPA_PLATFORM": "xcb"

@@ -7,7 +7,7 @@ These exercise the real case database — the same ``coredb`` the GUI uses —
 against a case created in a temporary directory. No display, no OpenGL and no
 OpenFOAM installation is required, so they run in CI.
 
-Run with:  pytest baram/flowpilot/test/ -q
+Run with:  pytest mahi/flowpilot/test/ -q
 """
 
 import json
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-BARAM = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(BARAM))
+MAHI = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(MAHI))
 
 # coredb loads configuration files from the compiled Qt resource file.
 try:
@@ -45,7 +45,7 @@ def qtApplication():
 
 @pytest.fixture
 def case(tmp_path):
-    """A fresh case, created from BARAM's defaults, cleaned up afterwards."""
+    """A fresh case, created from MAHI's defaults, cleaned up afterwards."""
     session = casekit.create_case(str(tmp_path / 'case'))
     yield session
     session.close()
@@ -64,7 +64,7 @@ def test_catalog_is_generated_and_non_empty():
 def test_catalog_enums_match_the_schema():
     """The catalog must describe real constraints, not guesses.
 
-    /general/solverType has exactly two legal values in baram.cfg.xsd.
+    /general/solverType has exactly two legal values in mahi.cfg.xsd.
     """
     info = casekit.settings()['/general/solverType']
     assert info['enum'] == ['pressureBased', 'densityBased']

@@ -25,7 +25,7 @@ from typing import Dict, List, Optional
 
 try:
     import yaml
-except ImportError:  # pragma: no cover - PyYAML is a BARAM dependency
+except ImportError:  # pragma: no cover - PyYAML is a MAHI dependency
     yaml = None
 
 DEFAULT_NAME = 'default'

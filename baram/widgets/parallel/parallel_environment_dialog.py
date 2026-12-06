@@ -4,7 +4,7 @@
 import qasync
 from PySide6.QtWidgets import QDialog, QMessageBox
 
-from libbaram.mpi import ParallelType
+from libmahi.mpi import ParallelType
 from widgets.radio_group import RadioGroup
 
 from .edit_hostfile_dialog import EditHostfileDialog

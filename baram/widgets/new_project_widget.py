@@ -7,7 +7,7 @@ from PySide6.QtCore import QRegularExpression, Signal
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from libbaram.openfoam.openfoam_path import getOpenFOAMPathError, OPENFOAM_PATH_PART_PATTERN
+from libmahi.openfoam.openfoam_path import getOpenFOAMPathError, OPENFOAM_PATH_PART_PATTERN
 
 from .new_project_widget_ui import Ui_NewProjectWidget
 

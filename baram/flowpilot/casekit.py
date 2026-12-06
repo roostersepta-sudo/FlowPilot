@@ -305,8 +305,8 @@ def _explain(path: str, value: Any) -> str:
 
 
 def create_case(directory: str, settings_: Optional[Dict[str, Any]] = None) -> CaseSession:
-    """Create a new case in ``directory`` from BARAM's default configuration."""
-    from baramFlow.coredb import coredb
+    """Create a new case in ``directory`` from MAHI's default configuration."""
+    from mahiflow.coredb import coredb
 
     target = Path(directory).expanduser().resolve()
     if target.exists() and any(target.iterdir()):
@@ -435,7 +435,7 @@ def guide(session: CaseSession) -> Dict[str, Any]:
 
 
 _ACTION_FOR = {
-    'no-mesh': 'Open the case in BaramMesh, generate a mesh, then reopen it here.',
+    'no-mesh': 'Open the case in MahiMesh, generate a mesh, then reopen it here.',
     'no-boundaries': 'Assign a physical type to each boundary in the case settings.',
     'no-inlet': 'Set at least one boundary as an inlet so the flow has an entry point.',
     'bad-time-step': 'Set a positive deltaT under /numericalConditions/timeStepping.',
@@ -469,9 +469,9 @@ def capabilities() -> Dict[str, Any]:
                     'schemaVersion': load_catalog().get('schemaVersion')},
         'exportOpenFOAM': {
             'available': False,
-            'reason': ('Case generation runs inside the BaramFlow GUI: it needs '
+            'reason': ('Case generation runs inside the MahiFlow GUI: it needs '
                        'the open project, the console view and an MPI environment. '
-                       'Open the case in BaramFlow and use Run, or drive the '
+                       'Open the case in MahiFlow and use Run, or drive the '
                        'solver directly with OpenFOAM utilities.'),
         },
         'runSolver': {

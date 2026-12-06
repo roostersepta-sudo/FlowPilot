@@ -76,7 +76,7 @@ def build_server():
     server = _requireServer()(
         name='flowpilot',
         instructions=(
-            'FlowPilot drives BARAM CFD cases. The usual sequence is: '
+            'FlowPilot drives MAHI CFD cases. The usual sequence is: '
             'open_case, then read_case / list_regions / search_settings to see '
             'what is there, then describe_setting to learn what a setting '
             'accepts, then edit_settings to change it (all-or-nothing), then '
@@ -85,7 +85,7 @@ def build_server():
     _server = server
 
     # -- session ---------------------------------------------------------
-    @server.tool(description='Open an existing BARAM case directory.')
+    @server.tool(description='Open an existing MAHI case directory.')
     @_tool
     def open_case(path: str, read_only: bool = False) -> Dict[str, Any]:
         global _session
@@ -94,7 +94,7 @@ def build_server():
         _session = CaseSession(path, read_only=read_only).open()
         return casekit.case_info(_session)
 
-    @server.tool(description='Create a new case from BARAM defaults, optionally '
+    @server.tool(description='Create a new case from MAHI defaults, optionally '
                             'applying settings up front.')
     @_tool
     def new_case(path: str, settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

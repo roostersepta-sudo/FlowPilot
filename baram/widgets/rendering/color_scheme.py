@@ -105,7 +105,7 @@ class ColorbarWidget(QWidget):
         return QSize(self._width, self._height)
 
 
-def initializeBaramPresetColorSchemes():
+def initializeMahiPresetColorSchemes():
     path = resource.file('ColorMaps.json')
     with open(path, "r") as file:
         maps = json.load(file)

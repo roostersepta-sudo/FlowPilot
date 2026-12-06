@@ -9,7 +9,19 @@ from PySide6.QtWidgets import QApplication
 from resources import resource
 
 
-APP_VERSION = '26.3.0'
+APP_VERSION = '0.1.0'
+
+# --- brand -----------------------------------------------------------------
+# One place for the product identity, so a rename never means hunting strings.
+BRAND_NAME = 'Mahi Labs'
+BRAND_TAGLINE = 'Computational Fluid Dynamics'
+BRAND_COPYRIGHT = '\u00a9 2026 Mahi Labs'
+BRAND_EMAIL = 'support@mahilabs.com'
+
+# Documentation home. Left as the project site rather than a guessed deep
+# link: the upstream tutorial URLs pointed into a site this project does not
+# own, and inventing a replacement would give users a 404.
+DOCS_URL = 'https://mahilabs.com/docs'
 
 
 @dataclass
@@ -30,10 +42,10 @@ class AppProperties:
 
 
 flowAppProperties = AppProperties(
-    name='BaramFlow',
-    fullName=QApplication.translate('AppProperties', 'BaramFlow'),
-    iconResource='baramFlow.ico',
-    logoResource='baramFlow.ico',
+    name='MahiFlow',
+    fullName=QApplication.translate('AppProperties', 'MahiFlow'),
+    iconResource='mahiflow.ico',
+    logoResource='mahiflow.ico',
     projectSuffix='.bf'
 )
 
@@ -46,10 +58,10 @@ class MeshAppProperties(AppProperties):
 
 
 meshAppProperties = MeshAppProperties(
-    name='BaramMesh',
-    fullName=QApplication.translate('AppProperties', 'BaramMesh'),
-    iconResource='baramMesh.ico',
-    logoResource='baramMesh.ico',
+    name='MahiMesh',
+    fullName=QApplication.translate('AppProperties', 'MahiMesh'),
+    iconResource='mahimesh.ico',
+    logoResource='mahimesh.ico',
     projectSuffix='.bm',
-    flowExecutable='baramFlow.exe'
+    flowExecutable='mahiflow.exe'
 )

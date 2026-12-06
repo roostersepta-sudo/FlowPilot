@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-A headless case session: one BARAM case, opened outside the GUI.
+A headless case session: one MAHI case, opened outside the GUI.
 
 The GUI keeps a single global case database (``coredb.CoreDB()``) plus the
 project layer around it. That is fine for one window but useless for a server
@@ -64,13 +64,13 @@ class CaseSession:
         return self.path / CONFIGURATION_FILE
 
     def open(self) -> 'CaseSession':
-        from baramFlow.coredb import coredb
+        from mahiflow.coredb import coredb
 
         if not self._requestedPath.is_dir():
             raise CaseNotFound(f'case directory does not exist: {self._requestedPath}')
         if not self.configurationPath.is_file():
             raise InvalidCase(
-                f'{self._requestedPath} is not a BARAM case: '
+                f'{self._requestedPath} is not a MAHI case: '
                 f'{CONFIGURATION_FILE} is missing')
 
         writable = self._requestedPath.is_dir() and _isWritable(self._requestedPath)
@@ -96,7 +96,7 @@ class CaseSession:
         return getattr(self, '_path', self._requestedPath)
 
     def close(self) -> None:
-        from baramFlow.coredb import coredb
+        from mahiflow.coredb import coredb
 
         with self._lock:
             if coredb.loaded():

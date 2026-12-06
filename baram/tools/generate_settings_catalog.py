@@ -4,7 +4,7 @@
 Generate an accurate catalog of every setting the case database understands.
 
 The case database is an XML document validated against
-``resources/configurations/baram.cfg.xsd``. That schema — plus the default
+``resources/configurations/mahi.cfg.xsd``. That schema — plus the default
 document it validates — is the authoritative list of what can be read or
 written, including which values are legal for each item. Rather than hand-write
 (and inevitably drift from) that list, this script derives it:
@@ -25,7 +25,7 @@ Output: ``tools/settings_catalog.json``. Regenerate with
 
     python tools/generate_settings_catalog.py
 
-and re-run whenever baram.cfg.xsd changes. ``baramFlow/test/test_settings_catalog.py``
+and re-run whenever mahi.cfg.xsd changes. ``mahiflow/test/test_settings_catalog.py``
 fails if the committed catalog no longer matches the schema.
 """
 
@@ -37,8 +37,8 @@ from pathlib import Path
 from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
-XSD = ROOT / 'resources' / 'configurations' / 'baram.cfg.xsd'
-DEFAULT_XML = ROOT / 'resources' / 'configurations' / 'baram.cfg.xml'
+XSD = ROOT / 'resources' / 'configurations' / 'mahi.cfg.xsd'
+DEFAULT_XML = ROOT / 'resources' / 'configurations' / 'mahi.cfg.xml'
 OUT = Path(__file__).resolve().parent / 'settings_catalog.json'
 
 XS = '{http://www.w3.org/2001/XMLSchema}'

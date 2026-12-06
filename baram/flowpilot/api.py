@@ -98,7 +98,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title='FlowPilot API',
     version='0.1.0',
-    description='Inspect, edit and validate BARAM CFD cases, with guidance.',
+    description='Inspect, edit and validate MAHI CFD cases, with guidance.',
     lifespan=lifespan,
 )
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-WCAG 2.1 contrast audit for the BARAM dark theme.
+WCAG 2.1 contrast audit for the MAHI dark theme.
 
 Text you cannot read is a bug, so it gets a test. This script treats the theme
-as data — it parses the palette in ``libbaram/theme.py`` and the foreground /
+as data — it parses the palette in ``libmahi/theme.py`` and the foreground /
 background pairs in ``resources/ElegantDark.qss`` — and checks every
 text-on-background pair against the WCAG contrast ratio.
 
@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-THEME_PY = ROOT / 'libbaram' / 'theme.py'
+THEME_PY = ROOT / 'libmahi' / 'theme.py'
 QSS = ROOT / 'resources' / 'ElegantDark.qss'
 
 AA_NORMAL = 4.5
@@ -88,7 +88,7 @@ def contrast_ratio(fg, bg) -> float:
 # --------------------------------------------------------------------------- #
 
 def load_palette() -> dict:
-    """Read the colour constants declared in libbaram/theme.py."""
+    """Read the colour constants declared in libmahi/theme.py."""
     source = THEME_PY.read_text(encoding='utf-8')
     colors = {}
 

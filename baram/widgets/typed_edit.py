@@ -3,7 +3,7 @@
 
 from typing import Optional
 
-from libbaram.validation import validateFloat
+from libmahi.validation import validateFloat
 
 from PySide6.QtCore import QRegularExpression
 from PySide6.QtGui import QDoubleValidator, QRegularExpressionValidator, QIntValidator

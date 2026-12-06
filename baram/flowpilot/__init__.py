@@ -3,7 +3,7 @@
 """
 FlowPilot automation layer.
 
-Exposes BARAM's case database and case generator over HTTP and MCP so an
+Exposes MAHI's case database and case generator over HTTP and MCP so an
 assistant — or another program — can inspect a CFD case, edit it safely, and be
 guided through setting it up.
 

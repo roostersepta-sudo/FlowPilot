@@ -1,6 +1,6 @@
 # FlowPilot automation layer
 
-Exposes BARAM cases over an **HTTP API** and an **MCP server**, so an assistant
+Exposes MAHI cases over an **HTTP API** and an **MCP server**, so an assistant
 or another program can open a case, read it, edit it, and be guided through
 making it runnable.
 
@@ -76,7 +76,7 @@ able to break it** in a way you cannot see or undo.
 | Guarantee | How |
 |---|---|
 | Edits are all-or-nothing | `CaseSession.edit()` validates and restores the whole block; a bad value leaves nothing applied |
-| Every value is checked | coredb validates against `baram.cfg.xsd` on write — enums, bounds, types |
+| Every value is checked | coredb validates against `mahi.cfg.xsd` on write — enums, bounds, types |
 | Errors are actionable | rejections name the path *and* the allowed values, so a client can retry correctly |
 | Nothing is written silently | `save` is explicit; a save takes `configuration.h5.bak` first |
 | Read-only means read-only | the case is copied to a temp dir; edits raise, and the original is byte-identical afterwards |
@@ -100,7 +100,7 @@ Being explicit about this is better than a tool that fails oddly:
 
 * **Exporting the OpenFOAM case** and **running the solver** are GUI-bound —
   they need the open project, the console view and an MPI environment. Use
-  BaramFlow itself for those. `GET /capabilities` says so, and the MCP
+  MahiFlow itself for those. `GET /capabilities` says so, and the MCP
   `capabilities` tool reports it too.
 
 ## Tools

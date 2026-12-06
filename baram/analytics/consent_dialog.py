@@ -21,7 +21,7 @@ class ConsentDialog(QDialog):
     deliberate Don't Allow click — both return QDialog.Rejected by themselves.
     """
 
-    def __init__(self, parent=None, app_name: str = 'Baram', cancellable: bool = False):
+    def __init__(self, parent=None, app_name: str = 'Mahi', cancellable: bool = False):
         super().__init__(parent)
         self._appName = app_name
         self._cancellable = cancellable
@@ -107,7 +107,7 @@ class ConsentDialog(QDialog):
 <p>Analytics and error reports are processed by <b>PostHog Inc.</b> (<a href="https://posthog.com">posthog.com</a>) acting as our data processor. Data is hosted on PostHog's EU infrastructure under a Data Processing Agreement (Art. 28 GDPR).</p>
 
 <h3>Your rights &mdash; EU / UK / EEA</h3>
-<p>Processing is based on your consent (Art. 6(1)(a) GDPR / UK GDPR). You may withdraw consent at any time without affecting the lawfulness of processing performed before withdrawal. You have the right to access, rectify, restrict, port, or erase your data, and to lodge a complaint with your supervisory authority. Contact: <a href="mailto:privacy@nextfoam.com">privacy@nextfoam.com</a>.</p>
+<p>Processing is based on your consent (Art. 6(1)(a) GDPR / UK GDPR). You may withdraw consent at any time without affecting the lawfulness of processing performed before withdrawal. You have the right to access, rectify, restrict, port, or erase your data, and to lodge a complaint with your supervisory authority. Contact: <a href="mailto:privacy@mahilabs.com">privacy@mahilabs.com</a>.</p>
 
 <h3>Your rights &mdash; United States (CCPA / CPRA and similar state laws)</h3>
 <p>You have the right to know what personal information is collected, to request its deletion, to correct inaccurate information, and to opt out of any "sale" or "sharing" of personal information. <b>We do not sell or share your personal information.</b></p>

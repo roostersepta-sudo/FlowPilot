@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QListWidgetItem, QAbstr
 from PySide6.QtCore import Qt
 
 from .selector_dialog_ui import Ui_SelectorDialog
-from libbaram.sort_utils import naturalKey
+from libmahi.sort_utils import naturalKey
 
 
 class ListDataRole(IntEnum):

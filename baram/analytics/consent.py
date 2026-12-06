@@ -18,7 +18,7 @@ CONSENT_VERSION = 1
 class AnalyticsConsent:
     """Storage-only consent tracker.
 
-    Each Baram application owns its own instance under its own config dir, so
+    Each Mahi application owns its own instance under its own config dir, so
     consent is recorded independently per app even when they're installed
     together.
     """

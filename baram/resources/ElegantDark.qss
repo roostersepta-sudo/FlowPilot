@@ -1,8 +1,8 @@
 /*
- * BARAM dark theme — stylesheet
+ * MAHI dark theme — stylesheet
  *
  * Single source of truth for the theme's colours. The matching Qt *palette*
- * lives in libbaram/theme.py and MUST be kept in sync with the values below;
+ * lives in libmahi/theme.py and MUST be kept in sync with the values below;
  * the palette covers the widgets Qt paints natively (so they stay legible even
  * where this stylesheet does not reach), the stylesheet refines the look.
  *
@@ -23,7 +23,7 @@
  * Contrast targets: primary text >= 7:1 (AAA), secondary >= 4.5:1 (AA).
  * Verified by tools/contrast_audit.py.
  *
- * This file is loaded at startup by libbaram/theme.py; no widget sets colours
+ * This file is loaded at startup by libmahi/theme.py; no widget sets colours
  * of its own.
  */
 
@@ -322,7 +322,7 @@ QTabBar::tab:disabled {
 }
 
 /* Dock tab bar / CDockWidgetTab belong to QtAds and are styled in
- * libbaram/theme.py's extra stylesheet so they survive QtAds' own system. */
+ * libmahi/theme.py's extra stylesheet so they survive QtAds' own system. */
 
 /* -------------------------------------------------------------- menus ----- */
 

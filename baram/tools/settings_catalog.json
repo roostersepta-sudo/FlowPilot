@@ -1,7 +1,7 @@
 {
   "generatedFrom": [
-    "resources/configurations/baram.cfg.xsd",
-    "resources/configurations/baram.cfg.xml"
+    "resources/configurations/mahi.cfg.xsd",
+    "resources/configurations/mahi.cfg.xml"
   ],
   "schemaVersion": "14",
   "settings": {

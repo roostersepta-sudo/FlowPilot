@@ -29,8 +29,8 @@ from vtkmodules.vtkRenderingCore import (
     vtkLightKit, vtkProp, vtkPolyDataMapper,
 )
 
-from libbaram.colormap import NFM_DARK_SLATE_GRAY, NFM_LIGHT_GRAY
-from libbaram.vtk_threads import isRenderingHold
+from libmahi.colormap import NFM_DARK_SLATE_GRAY, NFM_LIGHT_GRAY
+from libmahi.vtk_threads import isRenderingHold
 
 from resources import resource
 
@@ -514,7 +514,7 @@ class RenderingWidget(QWidget):
 
     def _showLogo(self):
         reader = vtkPNGReader()
-        reader.SetFileName(resource.file('nextfoam_eng.png'))
+        reader.SetFileName(resource.file('mahilabs_mark_watermark.png'))
         reader.Update()
 
         logoRepresentation = vtkLogoRepresentation()

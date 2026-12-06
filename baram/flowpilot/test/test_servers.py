@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-BARAM = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(BARAM))
+MAHI = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(MAHI))
 
 try:
     import resource_rc  # noqa: F401
