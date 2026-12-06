@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""
+Guards for the release packaging.
+
+These do not build anything — a full freeze takes minutes and needs a shared
+libpython. They check the things that break a release *silently*: a spec that
+forgets a package, a version that two files disagree about, an artifact name the
+workflow uploads but the build script never writes.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+MAHI = Path(__file__).parent.parent.parent
+PACKAGING = MAHI / 'packaging'
+WORKFLOW = MAHI.parent / '.github' / 'workflows' / 'release.yml'
+
+sys.path.insert(0, str(MAHI / 'tools'))
+
+
+# --------------------------------------------------------------------------- #
+# The version must come from one place
+# --------------------------------------------------------------------------- #
+
+def test_app_version_is_the_single_source():
+    """The workflow reads APP_VERSION; the app must actually define it."""
+    props = (MAHI / 'app_properties.py').read_text(encoding='utf-8')
+    match = re.search(r"APP_VERSION\s*=\s*'([^']+)'", props)
+    assert match, 'app_properties.py no longer defines APP_VERSION'
+    assert re.fullmatch(r'\d+\.\d+\.\d+', match.group(1)), (
+        f'APP_VERSION {match.group(1)!r} is not a release version')
+
+
+def test_workflow_reads_the_version_from_app_properties():
+    """A hard-coded version in the workflow would drift from the app."""
+    text = WORKFLOW.read_text(encoding='utf-8')
+    assert 'app_properties.py' in text, (
+        'the release workflow does not read APP_VERSION, so the installer '
+        'version can disagree with the application')
+    assert 'APP_VERSION' in text, (
+        'the workflow reads app_properties.py but never parses APP_VERSION')
+
+
+# --------------------------------------------------------------------------- #
+# Specs must collect what the application imports
+# --------------------------------------------------------------------------- #
+
+@pytest.mark.parametrize('spec, packages', [
+    ('MahiFlow.spec', ['mahiflow', 'mahimesh', 'widgets', 'libmahi', 'flowpilot']),
+    ('MahiMesh.spec', ['mahimesh', 'widgets', 'libmahi']),
+])
+def test_spec_collects_every_package(spec, packages):
+    """Generated *_ui.py modules are imported dynamically, so a spec that
+    relies on static analysis alone ships an application that cannot import
+    its own windows."""
+    text = (PACKAGING / spec).read_text(encoding='utf-8')
+    for package in packages:
+        assert f"'{package}'" in text, f'{spec} does not collect the {package} package'
+    assert 'collect_submodules' in text, f'{spec} has no collect_submodules call'
+
+
+@pytest.mark.parametrize('spec', ['MahiFlow.spec', 'MahiMesh.spec'])
+def test_spec_excludes_nothing_that_is_used(spec):
+    """Excluding a package that is imported produces a crash at first use, not
+    at build time — exactly the failure a release must not ship."""
+    text = (PACKAGING / spec).read_text(encoding='utf-8')
+    match = re.search(r'excludes=\[([^\]]*)\]', text)
+    assert match, f'{spec} has no excludes list'
+    excluded = re.findall(r"'([^']+)'", match.group(1))
+
+    forbidden = {'numpy', 'vtkmodules', 'PySide6', 'thermo', 'scipy', 'tables', 'matplotlib'}
+    overlap = forbidden & set(excluded)
+    assert not overlap, f'{spec} excludes packages the application needs: {overlap}'
+
+
+@pytest.mark.parametrize('spec', ['MahiFlow.spec', 'MahiMesh.spec'])
+def test_spec_reproduces_the_oneline_error(spec):
+    """SPECPATH is what PyInstaller injects. A wrong name fails at build time
+    with a NameError, which is how this was found the first time."""
+    text = (PACKAGING / spec).read_text(encoding='utf-8')
+    assert 'SPECPATH' in text, f'{spec} does not use SPECPATH'
+    assert 'SPEC_ABSPATH' not in text, (
+        f'{spec} uses SPEC_ABSPATH, which PyInstaller does not define')
+
+
+# --------------------------------------------------------------------------- #
+# Both themes must be in every bundle
+# --------------------------------------------------------------------------- #
+
+@pytest.mark.parametrize('qss', ['ElegantDark.qss', 'ElegantLight.qss'])
+def test_both_stylesheets_exist_and_are_registered(qss):
+    """The frozen app reads them through QFile(":/..."), which only works if
+    the .qrc listed them and resource_rc.py was regenerated before the freeze."""
+    assert (MAHI / 'resources' / qss).stat().st_size > 0
+    assert qss in (MAHI / 'resource.qrc').read_text(encoding='utf-8')
+
+
+def test_verifier_requires_both_stylesheets():
+    text = (MAHI / 'tools' / 'verify_bundle.py').read_text(encoding='utf-8')
+    for qss in ('ElegantDark.qss', 'ElegantLight.qss'):
+        assert qss in text, f'verify_bundle.py does not check for {qss}'
+
+
+# --------------------------------------------------------------------------- #
+# Artifact names must match between the scripts and the workflow
+# --------------------------------------------------------------------------- #
+
+def test_linux_artifact_names_match_the_workflow():
+    script = (PACKAGING / 'build_linux.sh').read_text(encoding='utf-8')
+    workflow = WORKFLOW.read_text(encoding='utf-8')
+
+    # The build must write these, and the workflow must upload them.
+    assert 'FlowPilot-$VERSION-linux-$ARCH.tar.gz' in script
+    assert 'flowpilot_${VERSION}_amd64.deb' in script
+    for pattern in ('*.tar.gz', '*.deb'):
+        assert pattern in workflow, f'the workflow does not upload {pattern}'
+
+
+def test_windows_artifact_names_match_the_workflow():
+    iss = (PACKAGING / 'FlowPilot.iss').read_text(encoding='utf-8')
+    workflow = WORKFLOW.read_text(encoding='utf-8')
+
+    assert 'windows-x64-setup' in iss
+    assert 'windows-x64-setup.exe' in workflow, (
+        'the workflow looks for a differently named installer than Inno Setup writes')
+    assert 'windows-x64.msi' in workflow
+
+
+def test_every_build_script_verifies_its_output():
+    """A build that does not verify is a build that ships whatever it produced."""
+    assert 'verify_bundle.py' in (PACKAGING / 'build_linux.sh').read_text(encoding='utf-8')
+    assert 'verify_bundle.py' in (PACKAGING / 'build_windows.ps1').read_text(encoding='utf-8')
+
+
+def test_installer_references_files_that_exist():
+    """Inno Setup fails on a missing Source, and it fails late — after the freeze."""
+    iss = (PACKAGING / 'FlowPilot.iss').read_text(encoding='utf-8')
+    for relative in re.findall(r'Source: "([^"]+)"', iss):
+        if '*' in relative or relative.startswith('dist\\'):
+            continue                    # produced by the build, checked above
+        path = (PACKAGING / relative.replace('\\', '/')).resolve()
+        assert path.exists(), f'FlowPilot.iss references a missing file: {relative}'
+
+
+def test_installer_license_path_is_right():
+    """The License page is shown before installation; a wrong path aborts the
+    build with no useful message."""
+    iss = (PACKAGING / 'FlowPilot.iss').read_text(encoding='utf-8')
+    match = re.search(r'LicenseFile=([^\r\n]+)', iss)
+    assert match, 'the installer has no license file'
+    relative = match.group(1).strip().replace('\\', '/')
+    assert (PACKAGING / relative).resolve().exists(), (
+        f'the installer licence path {match.group(1)!r} does not resolve')
+
+
+# --------------------------------------------------------------------------- #
+# The verifier itself must actually fail on a broken bundle
+# --------------------------------------------------------------------------- #
+
+def test_verifier_rejects_a_bundle_without_stylesheets(tmp_path):
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    bundle.mkdir()
+    (bundle / 'mahiflow').write_text('binary')
+
+    code = verify_bundle.verify(bundle, 'linux')
+    assert code == 1, 'the verifier passed a bundle with no stylesheets'
+
+
+def test_verifier_accepts_a_complete_bundle(tmp_path):
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    internal = bundle / '_internal'
+    internal.mkdir(parents=True)
+    (bundle / 'mahiflow').write_text('binary')
+    for qss in verify_bundle.REQUIRED_RESOURCES:
+        (internal / qss).write_text('/* theme */')
+    for module in verify_bundle.REQUIRED_MODULES:
+        (internal / module).mkdir()
+    plugins = internal / 'PySide6' / 'plugins' / 'platforms'
+    plugins.mkdir(parents=True)
+    (plugins / 'libqxcb.so').write_text('plugin')
+    (internal / 'ionicons_stub').write_text('icon')
+
+    assert verify_bundle.verify(bundle, 'linux') == 0
+
+
+def test_verifier_detects_a_missing_platform_plugin(tmp_path):
+    """This is the failure that produces "could not load the Qt platform
+    plugin" on the user's machine and nothing useful in the build log."""
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    internal = bundle / '_internal'
+    internal.mkdir(parents=True)
+    (bundle / 'mahiflow').write_text('binary')
+    for qss in verify_bundle.REQUIRED_RESOURCES:
+        (internal / qss).write_text('/* theme */')
+    for module in verify_bundle.REQUIRED_MODULES:
+        (internal / module).mkdir()
+    (internal / 'ionicons_stub').write_text('icon')
+
+    assert verify_bundle.verify(bundle, 'linux') == 1

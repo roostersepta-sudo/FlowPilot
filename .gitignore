@@ -19,3 +19,9 @@ venv/
 # FlowPilot runtime artifacts
 *.h5.bak
 .FlowPilot/
+
+# Packaging output (see MahiLabs/packaging/README.md) — build artifacts, never sources
+MahiLabs/packaging/build/
+MahiLabs/packaging/dist/
+MahiLabs/packaging/AppDir/
+MahiLabs/packaging/harvest.wxs
