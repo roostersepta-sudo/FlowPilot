@@ -71,8 +71,20 @@ fi
 [ -x "$DIST/MahiMesh/mahimesh" ] || fail "MahiMesh binary was not produced"
 
 say "Verifying the frozen trees"
-python tools/verify_bundle.py "$DIST/MahiFlow" --platform linux
-python tools/verify_bundle.py "$DIST/MahiMesh" --platform linux
+# The verifier prints the remedy for each failed check, so capture its output
+# into the annotation stream: the build log is not always readable in CI.
+verify_tree() {
+    python tools/verify_bundle.py "$1" --platform linux 2>&1 | tee /tmp/verify.log
+    status=${PIPESTATUS[0]}
+    if [ "$status" -ne 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+        grep -E "FAIL|->" /tmp/verify.log | while IFS= read -r line; do
+            echo "::error title=verify::$line"
+        done
+    fi
+    return "$status"
+}
+verify_tree "$DIST/MahiFlow"
+verify_tree "$DIST/MahiMesh"
 
 # --------------------------------------------------------------------------
 # 2. Assemble a relocatable payload shared by the tarball and the .deb.

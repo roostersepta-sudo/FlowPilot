@@ -98,10 +98,30 @@ def test_both_stylesheets_exist_and_are_registered(qss):
     assert qss in (MAHI / 'resource.qrc').read_text(encoding='utf-8')
 
 
-def test_verifier_requires_both_stylesheets():
+def test_verifier_requires_the_compiled_resources():
+    """The stylesheets are never loose files in a frozen tree — they are inside
+    resource_rc. Checking for the .qss file would fail every correct build, which
+    is how this was found: the freeze succeeded and the verifier rejected it."""
     text = (MAHI / 'tools' / 'verify_bundle.py').read_text(encoding='utf-8')
+    assert 'resource_rc' in text, (
+        'verify_bundle.py does not check for the compiled resource module, so a '
+        'build made before the light theme existed would pass')
+    assert 'ElegantDark.qss' not in text, (
+        'verify_bundle.py checks for a loose stylesheet file, which a frozen '
+        'build never contains')
+
+    qrc = (MAHI / 'resource.qrc').read_text(encoding='utf-8')
     for qss in ('ElegantDark.qss', 'ElegantLight.qss'):
-        assert qss in text, f'verify_bundle.py does not check for {qss}'
+        assert qss in qrc, f'{qss} is not in the .qrc, so it cannot be compiled in'
+
+
+def test_verifier_expects_the_right_packages_per_application():
+    """MahiMesh does not ship MahiFlow; requiring it would fail a correct build."""
+    import verify_bundle
+
+    assert 'mahiflow' in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']
+    assert 'mahiflow' not in verify_bundle.REQUIRED_MODULES_BY_APP['MahiMesh']
+    assert 'vtkmodules' in verify_bundle.REQUIRED_MODULES_BY_APP['MahiMesh']
 
 
 # --------------------------------------------------------------------------- #
@@ -178,9 +198,8 @@ def test_verifier_accepts_a_complete_bundle(tmp_path):
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
     (bundle / 'mahiflow').write_text('binary')
-    for qss in verify_bundle.REQUIRED_RESOURCES:
-        (internal / qss).write_text('/* theme */')
-    for module in verify_bundle.REQUIRED_MODULES:
+    (internal / 'resource_rc.py').write_text('# compiled resources')
+    for module in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']:
         (internal / module).mkdir()
     plugins = internal / 'PySide6' / 'plugins' / 'platforms'
     plugins.mkdir(parents=True)
@@ -199,9 +218,8 @@ def test_verifier_detects_a_missing_platform_plugin(tmp_path):
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
     (bundle / 'mahiflow').write_text('binary')
-    for qss in verify_bundle.REQUIRED_RESOURCES:
-        (internal / qss).write_text('/* theme */')
-    for module in verify_bundle.REQUIRED_MODULES:
+    (internal / 'resource_rc.py').write_text('# compiled resources')
+    for module in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']:
         (internal / module).mkdir()
     (internal / 'ionicons_stub').write_text('icon')
 
