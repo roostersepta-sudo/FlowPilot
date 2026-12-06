@@ -592,7 +592,13 @@ def _classMatch(modelClasses: Sequence[str], caseClasses: Sequence[str]) -> Tupl
         return 0.0, 'models physics this case does not have'
     if set(modelClasses) <= set(caseClasses):
         return 1.0, f'covers all case physics ({", ".join(sorted(common))})'
+    # The model covers every class the case has, but also does physics the case
+    # does not contain. Saying "covers cfd, not " left the sentence hanging
+    # whenever the case happened to be a subset, so word the two cases apart.
     missing = sorted(set(caseClasses) - set(modelClasses))
+    if not missing:
+        extra = ', '.join(sorted(set(modelClasses) - set(caseClasses)))
+        return 0.5, f'covers {", ".join(sorted(common))}, and also {extra}'
     return 0.5, f'covers {", ".join(sorted(common))}, not {", ".join(missing)}'
 
 

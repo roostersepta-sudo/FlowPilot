@@ -323,3 +323,63 @@ def test_generated_notebook_ranks_like_the_application(tmp_path):
     # And the heat-transfer models must be excluded in both.
     assert 'pipe-nusselt' not in scores
     assert 'pipe-nusselt' not in appScores
+
+
+# --------------------------------------------------------------------------- #
+# Reason text. The scores were tested from the start; the sentences beside them
+# were not, which let "covers cfd, not " reach the UI with nothing after "not".
+# --------------------------------------------------------------------------- #
+
+def _rankedReasonText():
+    """Every reason string produced for a real case, with a healthy spread."""
+    texts = []
+    for profile in _profilesForTextChecks():
+        result = recommend.recommend(profile, includeExternal=True)
+        for entry in result['recommendations']:
+            for text, points in entry['reasons']:
+                texts.append((entry['name'], text, points))
+    return texts
+
+
+def _profilesForTextChecks():
+    steady = recommend.CaseProfile()
+    transient = recommend.CaseProfile()
+    transient.transient = True
+    transient.timeSteps = 5000
+    transient.turbulenceModel = 'les'
+    multiphase = recommend.CaseProfile()
+    multiphase.multiphase = True
+    multiphase.phases = ['water', 'air']
+    empty = recommend.CaseProfile()
+    empty.solverType = 'unknown'
+    return [steady, transient, multiphase, empty]
+
+
+def test_no_reason_ends_with_a_dangling_phrase():
+    """'covers cfd, not ' -- a list joined after "not" that was empty."""
+    bad = [(name, text) for name, text, _ in _rankedReasonText()
+           if text.rstrip().endswith((' not', ' and', ' also', ',', ':'))]
+    assert bad == [], f'reason text ends mid-phrase: {bad}'
+
+
+def test_no_reason_has_an_empty_clause():
+    """"covers cfd, , heatTransfer" or similar from joining an empty list."""
+    bad = [(name, text) for name, text, _ in _rankedReasonText()
+           if '  ' in text or ', ,' in text or text.strip() == '']
+    assert bad == [], f'reason text has an empty clause: {bad}'
+
+
+def test_a_model_that_covers_the_case_and_more_says_so():
+    """The case is a subset of the model's classes: the old code said
+    "covers cfd, not " because nothing was missing from the case."""
+    points, text = recommend._classMatch(['cfd', 'fea'], ['cfd'])
+
+    assert points == 0.5
+    assert 'fea' in text, 'the extra physics should be named'
+    assert text.rstrip().endswith('fea')
+
+
+def test_every_reason_is_a_readable_sentence():
+    for name, text, _ in _rankedReasonText():
+        assert text[0].isalpha() or text[0].isdigit(), f'{name}: {text!r}'
+        assert text == text.strip(), f'{name}: leading/trailing space in {text!r}'

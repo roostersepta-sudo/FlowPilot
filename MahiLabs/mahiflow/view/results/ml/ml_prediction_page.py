@@ -344,20 +344,40 @@ class MLPredictionPage(ContentPage):
             score.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             table.setItem(row, 1, score)
 
-            # The first failing or strongest reason is what the user needs, not
-            # all six contributions.
-            why = recommendation['reasons'][0][0] if recommendation['reasons'] else ''
-            insufficient = [t for t, _ in recommendation['reasons']
-                            if t.startswith(('steady-state', 'does not apply'))]
-            if insufficient:
-                why = insufficient[0]
-            table.setItem(row, 2, QTableWidgetItem(why))
+            table.setItem(row, 2, QTableWidgetItem(self._whyText(recommendation)))
 
         if self._recommendations:
             table.selectRow(0)
             self._applyRecommendedModel(self._recommendations[0], useCaseValues=True)
 
         self._recommendationNotes.setText(' '.join(result['notes']))
+
+    @staticmethod
+    def _whyText(recommendation):
+        """The one reason worth showing in the table's "Why" column.
+
+        Not simply the first reason: for a model that applies, the first reason
+        is usually a partial class match ("covers cfd, and also fea"), which
+        says less than the point where the fit actually lost marks. Show the
+        biggest loss for an imperfect fit, and the biggest gain for a perfect
+        one. Reasons carrying 0 points are remarks (the steady-state warning),
+        so they are shown when present because they change how to read the fit.
+        """
+        reasons = recommendation.get('reasons') or []
+        if not reasons:
+            return ''
+
+        remarks = [t for t, points in reasons
+                   if points == 0 and t.startswith(('steady-state', 'does not apply'))]
+        if remarks:
+            return remarks[0]
+
+        if recommendation.get('score', 0) >= 100:
+            best = max(reasons, key=lambda r: r[1])
+        else:
+            best = min(reasons, key=lambda r: r[1])
+
+        return best[0]
 
     def _describeProfile(self, profile):
         """One sentence about the case, in the terms the ranking uses."""
