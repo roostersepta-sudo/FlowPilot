@@ -160,8 +160,11 @@ def _parseField(path: Path) -> Optional[Dict[str, float]]:
     except OSError:
         return None
 
+    # OpenFOAM writes these as lowercase "uniform" and "nonuniform"; the class
+    # names are capitalised but the keywords are not.
     match = re.search(
-        r'internalField\s+(uniform|nonUniform\s+List<scalar>)\s+([^;]+);', text, re.S)
+        r'internalField\s+(uniform|nonuniform\s+List<scalar>)\s+([^;]*);',
+        text, re.S | re.I)
     if not match:
         return None
 
@@ -332,7 +335,8 @@ for name, spec in MODELS.items():
         'nbformat_minor': 5,
     }
 
-    path = Path(destination)
+    path = Path(destination).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(notebook, indent=1), encoding='utf-8')
     return path
 

@@ -11,3 +11,8 @@ mcp>=1.0
 
 # Tests
 pytest>=8.0
+
+# Machine learning (post-processing predictions).
+# numpy is already required by the application; the surrogates add nothing else.
+# For the generated Colab notebook, install ipywidgets there (not needed here).
+numpy>=1.24

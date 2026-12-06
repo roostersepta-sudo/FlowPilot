@@ -24,6 +24,8 @@ import sys
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
+from pathlib import Path
+
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -264,6 +266,64 @@ def patch_settings(body: ChangeSet):
     session = currentSession()
     result = casekit.set_values(session, body.settings, save=body.save)
     return dict(result)
+
+
+# --------------------------------------------------------------------------- #
+# machine learning
+# --------------------------------------------------------------------------- #
+
+class PredictRequest(BaseModel):
+    inputs: Dict[str, float] = Field(default_factory=dict,
+                                     description='parameter name -> value; omitted '
+                                                 'parameters use the model default')
+
+
+@app.get('/ml/models', dependencies=[Depends(require_key)])
+def list_ml_models():
+    from flowpilot.ml import service
+    return {'models': service.listModels(), 'environment': service.environmentInfo()}
+
+
+@app.get('/ml/models/{name}', dependencies=[Depends(require_key)])
+def describe_ml_model(name: str):
+    from flowpilot.ml import service
+    try:
+        return service.getModel(name)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post('/ml/models/{name}/predict', dependencies=[Depends(require_key)])
+def predict_with_model(name: str, body: PredictRequest = Body(default=None)):
+    from flowpilot.ml import service
+    try:
+        return service.predict(name, (body.inputs if body else {}) or {})
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get('/ml/models/{name}/suggest', dependencies=[Depends(require_key)])
+def suggest_ml_inputs(name: str):
+    from flowpilot.ml import service
+    return {'inputs': service.suggestInputs(name, _session)}
+
+
+@app.post('/ml/models/{name}/compare', dependencies=[Depends(require_key)])
+def compare_with_results(name: str, metric: str, inputs: PredictRequest = Body(default=None),
+                         variable: str = 'pressure'):
+    from flowpilot.ml import service
+    session = currentSession()
+    return service.compareWithResults(
+        name, metric, session.path, (inputs.inputs if inputs else {}) or {},
+        variable=variable)
+
+
+@app.post('/ml/export/colab', dependencies=[Depends(require_key)])
+def export_colab(directory: str):
+    """Write a self-contained Colab notebook for every bundled model."""
+    from flowpilot.ml import service
+    path = service.exportColabNotebook(Path(directory).expanduser() / 'mahi_ml_playground.ipynb')
+    return {'written': str(path)}
 
 
 # --------------------------------------------------------------------------- #

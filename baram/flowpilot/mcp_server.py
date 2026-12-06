@@ -169,6 +169,40 @@ def build_server():
     def capabilities() -> Dict[str, Any]:
         return casekit.capabilities()
 
+    # -- machine learning ------------------------------------------------
+    @server.tool(description='List the pre-trained surrogate models for '
+                             'post-processing, with their inputs, outputs and '
+                             'measured accuracy.')
+    @_tool
+    def list_ml_models() -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return {'models': service.listModels(), 'environment': service.environmentInfo()}
+
+    @server.tool(description='Explain one surrogate model: parameters, ranges, '
+                             'defaults, outputs and accuracy.')
+    @_tool
+    def describe_ml_model(name: str) -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.getModel(name)
+
+    @server.tool(description='Run a surrogate model. Omitted parameters fall back '
+                             'to the model defaults. Predictions outside the '
+                             'trained range are flagged in "warnings".')
+    @_tool
+    def predict(model: str, inputs: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.predict(model, inputs or {})
+
+    @server.tool(description='Compare a prediction with the solved results in the '
+                             'open case, reporting the deviation.')
+    @_tool
+    def compare_with_results(model: str, metric: str,
+                             inputs: Optional[Dict[str, float]] = None,
+                             variable: str = 'pressure') -> Dict[str, Any]:
+        from flowpilot.ml import service
+        return service.compareWithResults(model, metric, _current().path,
+                                          inputs or {}, variable=variable)
+
     # -- guidance --------------------------------------------------------
     @server.tool(description='Report problems that would stop the case from running.')
     @_tool
