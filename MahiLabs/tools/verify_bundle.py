@@ -39,8 +39,7 @@ REQUIRED_BINARY_PACKAGES = ['PySide6', 'PySide6QtAds', 'vtkmodules']
 # Packages that must be reachable from the bundle. Satisfied either by a
 # collected directory or by an entry in the embedded archive.
 REQUIRED_MODULES_BY_APP = {
-    'MahiFlow': ['libmahi', 'mahiflow', 'mahimesh', 'widgets', 'flowpilot',
-                 'resource_rc'],
+    'MahiFlow': ['libmahi', 'mahiflow', 'widgets', 'flowpilot', 'resource_rc'],
     'MahiMesh': ['libmahi', 'mahimesh', 'widgets', 'resource_rc'],
 }
 
