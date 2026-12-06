@@ -1,0 +1,230 @@
+name: Release
+
+# Builds the installers on every platform it can, and publishes them to a
+# GitHub Release.
+#
+# Triggering:
+#   * a tag push  v0.1.0        -> builds and publishes a release
+#   * manual run                -> builds, uploads as artifacts, no release
+#
+# Windows cannot be built anywhere but Windows, so the .exe and .msi come from
+# a windows-2022 runner; the Linux artifacts from ubuntu-22.04, chosen over
+# ubuntu-latest because it has the older glibc that makes the tarball run on
+# more distributions.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Also create a GitHub release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: '3.11'
+  # Set to 1 to make a failed artifact verification stop the build instead of
+  # producing a release. There is no reason to ever set it to 0 in CI; it
+  # exists so a developer can run the scripts locally against a partial tree.
+  STRICT_VERIFY: '1'
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # A single place that decides the version, so the Windows and Linux jobs
+  # cannot disagree about what they are building.
+  # ---------------------------------------------------------------------------
+  version:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            # v0.1.0 -> 0.1.0
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            # Read the single source of truth the application itself uses.
+            version=$(python - <<'PY'
+            import re, pathlib
+            src = pathlib.Path('MahiLabs/app_properties.py').read_text()
+            print(re.search(r"APP_VERSION\s*=\s*'([^']+)'", src).group(1))
+            PY
+            )
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+  linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: MahiLabs/requirements.txt
+
+      - name: Install the Qt/X libraries the build and verification need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 \
+            libxrender1 libxi6 libxcb-cursor0 libfuse2 \
+            dpkg-dev appstream
+
+      - name: Install Python dependencies
+        working-directory: MahiLabs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Generate the Qt resource module and the UI modules
+        working-directory: MahiLabs
+        run: |
+          pyside6-rcc resource.qrc -o resource_rc.py
+          python convertUi.py
+
+      - name: Build the Linux artifacts
+        working-directory: MahiLabs
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash packaging/build_linux.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-dist
+          path: |
+            MahiLabs/packaging/dist/*.tar.gz
+            MahiLabs/packaging/dist/*.deb
+            MahiLabs/packaging/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    needs: version
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: MahiLabs/requirements.txt
+
+      # Inno Setup is not preinstalled on every image; Chocolatey makes this
+      # deterministic. WiX 4 arrives via `dotnet tool`, which build_windows.ps1
+      # installs itself, so only the SDK has to be present — and it is.
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Install Python dependencies
+        working-directory: MahiLabs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Generate the Qt resource module and the UI modules
+        working-directory: MahiLabs
+        run: |
+          pyside6-rcc resource.qrc -o resource_rc.py
+          python convertUi.py
+
+      - name: Build the Windows artifacts
+        working-directory: MahiLabs
+        run: |
+          powershell -ExecutionPolicy Bypass -File packaging/build_windows.ps1 -Version ${{ needs.version.outputs.version }}
+
+      - name: Confirm both installers exist
+        working-directory: MahiLabs
+        shell: pwsh
+        run: |
+          $v = "${{ needs.version.outputs.version }}"
+          $exe = "packaging/dist/FlowPilot-$v-windows-x64-setup.exe"
+          $msi = "packaging/dist/FlowPilot-$v-windows-x64.msi"
+          if (-not (Test-Path $exe)) { throw "installer missing: $exe" }
+          if (-not (Test-Path $msi)) { throw "MSI missing: $msi" }
+          Write-Host "$exe $((Get-Item $exe).Length) bytes"
+          Write-Host "$msi $((Get-Item $msi).Length) bytes"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: |
+            MahiLabs/packaging/dist/*windows-x64-setup.exe
+            MahiLabs/packaging/dist/*windows-x64.msi
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Publish. Only on a tag, or when a manual run asks for it. Every artifact is
+  # downloaded from the jobs above rather than rebuilt, so what is published is
+  # byte-for-byte what was verified.
+  # ---------------------------------------------------------------------------
+  release:
+    needs: [version, linux, windows]
+    if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-dist
+          path: release-assets
+
+      - name: Download the Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: release-assets
+
+      - name: Verify what is about to be published
+        run: |
+          set -euo pipefail
+          ls -lh release-assets
+          for f in release-assets/*.tar.gz; do
+            [ -e "$f" ] || continue
+            python MahiLabs/tools/verify_bundle.py "$f" --platform linux
+          done
+          # A zero-byte artifact is a failed upload, not a small program.
+          find release-assets -type f -size -10k -print -exec false {} +
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', needs.version.outputs.version) }}
+          name: FlowPilot ${{ needs.version.outputs.version }}
+          draft: false
+          generate_release_notes: true
+          body: |
+            ## Downloads
+
+            | Platform | File | Notes |
+            |---|---|---|
+            | Windows | `FlowPilot-${{ needs.version.outputs.version }}-windows-x64-setup.exe` | Installer, per-user or all-users |
+            | Windows | `FlowPilot-${{ needs.version.outputs.version }}-windows-x64.msi` | For silent/GPO deployment |
+            | Linux | `FlowPilot-${{ needs.version.outputs.version }}-linux-x86_64.tar.gz` | Unpack anywhere, no root needed |
+            | Linux | `flowpilot_${{ needs.version.outputs.version }}_amd64.deb` | Debian, Ubuntu, Mint |
+            | Linux | `FlowPilot-${{ needs.version.outputs.version }}-x86_64.AppImage` | If built for this tag |
+
+            The Windows builds are **not code-signed**. Windows SmartScreen will show
+            "Windows protected your PC" on first run; choose *More info* → *Run anyway*.
+            Signing requires a certificate this project does not have.
+
+            MahiFlow drives OpenFOAM; the installers do not include a solver. Install
+            OpenFOAM separately for solving.
+          files: release-assets/*

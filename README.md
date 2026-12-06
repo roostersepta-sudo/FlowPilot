@@ -148,6 +148,7 @@ disabled text still clears 3.5:1 on the darkest light surface. The tests in
 
 - [Screenshots](#screenshots)
 - [Themes](#themes)
+- [Download (no Python required)](#download-no-python-required)
 - [Quick start](#quick-start)
 - [Installation](#installation)
   - [1. Prerequisites](#1-prerequisites)
@@ -177,10 +178,35 @@ disabled text still clears 3.5:1 on the darkest light surface. The tests in
 - [Tests](#tests)
 - [Headless and remote machines](#headless-and-remote-machines)
 - [What does not work outside the GUI](#what-does-not-work-outside-the-gui)
+- [Building the installers](#building-the-installers)
 - [Version pins](#version-pins)
 - [License](#license)
 
 ---
+
+## Download (no Python required)
+
+Prebuilt installers are on the [Releases](https://github.com/roostersepta-sudo/FlowPilot/releases)
+page. They bundle Python, Qt, VTK and both themes, so nothing needs installing
+first.
+
+| Platform | Download | Install |
+|---|---|---|
+| Windows | `FlowPilot-<version>-windows-x64-setup.exe` | Run it. Chooses per-user or all-users. |
+| Windows | `FlowPilot-<version>-windows-x64.msi` | `msiexec /i FlowPilot-<version>-windows-x64.msi /qn` for silent/GPO deployment |
+| Linux | `FlowPilot-<version>-linux-x86_64.tar.gz` | `tar -xzf …` and run `./mahiflow`. No root, no install. |
+| Linux | `flowpilot_<version>_amd64.deb` | `sudo dpkg -i …` — Debian, Ubuntu, Mint |
+| Linux | `FlowPilot-<version>-x86_64.AppImage` | `chmod +x` and run it |
+
+Two things the packages cannot do for you:
+
+- **The Windows builds are not code-signed.** SmartScreen will warn on first
+  run: *More info* → *Run anyway*. Signing needs a certificate this project does
+  not have.
+- **No solver is included.** MahiFlow drives OpenFOAM, it does not contain it.
+  Install OpenFOAM separately to solve; everything else works without it.
+
+Builds require glibc 2.28 or newer on Linux — any distribution from 2019 on.
 
 ## Quick start
 
@@ -665,6 +691,31 @@ Stated plainly, because `/capabilities` reports it too:
   The API returns `available: false` with that reason rather than pretending.
 - The API reads, validates and edits cases, diagnoses them, and guides you to a
   runnable state — it does not run the solver for you.
+
+## Building the installers
+
+The release artifacts are produced from one frozen tree per application, by
+scripts in [`MahiLabs/packaging/`](MahiLabs/packaging/), and published by
+[`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+```bash
+# Linux: tarball, .deb, and AppImage when appimagetool is reachable
+pip install -r requirements.txt pyinstaller
+bash packaging/build_linux.sh
+
+# Windows: setup.exe and .msi
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1 -Version 0.1.0
+```
+
+Tagging `v0.1.0` builds both platforms on GitHub runners and publishes the
+release; a manual run builds the artifacts without publishing.
+
+Every artifact is inspected by [`MahiLabs/tools/verify_bundle.py`](MahiLabs/tools/verify_bundle.py)
+before it is uploaded, which fails the build on a missing Qt platform plugin, a
+missing stylesheet, or a package the freezer dropped. Freezing locally needs a
+Python with a shared `libpython3.11.so` — a distro package built without one
+stops with an error that is about the build machine, not the project. See
+[`MahiLabs/packaging/README.md`](MahiLabs/packaging/README.md).
 
 ## Version pins
 
