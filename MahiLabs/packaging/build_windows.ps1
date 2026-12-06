@@ -23,6 +23,16 @@ $Build = Join-Path $Here "build"
 function Say($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
 function Fail($msg) { Write-Host "`n!! $msg" -ForegroundColor Red; exit 1 }
 
+# PyInstaller may be a console script on PATH or only importable as a module.
+$PyInstaller = $null
+if (Get-Command pyinstaller -ErrorAction SilentlyContinue) {
+    $PyInstaller = @("pyinstaller")
+} else {
+    python -c "import PyInstaller" 2>$null
+    if ($LASTEXITCODE -eq 0) { $PyInstaller = @("python", "-m", "PyInstaller") }
+    else { Fail "PyInstaller not installed. Run: python -m pip install pyinstaller" }
+}
+
 Set-Location $Root
 
 # --------------------------------------------------------------------------
@@ -43,11 +53,11 @@ if ($SkipFreeze) {
     Say "Skipping the freeze; reusing $Dist"
 } else {
     Say "Freezing MahiFlow"
-    pyinstaller packaging\MahiFlow.spec --noconfirm --distpath $Dist --workpath $Build
+    & $PyInstaller[0] $PyInstaller[1..($PyInstaller.Length-1)] (Join-Path $Here "MahiFlow.spec") --noconfirm --distpath $Dist --workpath $Build
     if ($LASTEXITCODE -ne 0) { Fail "PyInstaller failed for MahiFlow" }
 
     Say "Freezing MahiMesh"
-    pyinstaller packaging\MahiMesh.spec --noconfirm --distpath $Dist --workpath $Build
+    & $PyInstaller[0] $PyInstaller[1..($PyInstaller.Length-1)] (Join-Path $Here "MahiMesh.spec") --noconfirm --distpath $Dist --workpath $Build
     if ($LASTEXITCODE -ne 0) { Fail "PyInstaller failed for MahiMesh" }
 }
 
@@ -55,9 +65,9 @@ if (-not (Test-Path (Join-Path $Dist "MahiFlow\mahiflow.exe"))) { Fail "MahiFlow
 if (-not (Test-Path (Join-Path $Dist "MahiMesh\mahimesh.exe"))) { Fail "MahiMesh.exe was not produced" }
 
 Say "Verifying the frozen trees"
-python tools\verify_bundle.py (Join-Path $Dist "MahiFlow") --platform windows
+python (Join-Path $Root "tools\verify_bundle.py") (Join-Path $Dist "MahiFlow") --platform windows
 if ($LASTEXITCODE -ne 0) { Fail "MahiFlow bundle verification failed" }
-python tools\verify_bundle.py (Join-Path $Dist "MahiMesh") --platform windows
+python (Join-Path $Root "tools\verify_bundle.py") (Join-Path $Dist "MahiMesh") --platform windows
 if ($LASTEXITCODE -ne 0) { Fail "MahiMesh bundle verification failed" }
 
 $produced = @()
@@ -80,7 +90,7 @@ foreach ($candidate in @(
 }
 
 if ($iscc) {
-    & $iscc "packaging\FlowPilot.iss" "/DAppVersion=$Version"
+    & $iscc (Join-Path $Here "FlowPilot.iss") "/DAppVersion=$Version"
     if ($LASTEXITCODE -ne 0) { Fail "Inno Setup failed" }
     $setup = Join-Path $Dist "FlowPilot-$Version-windows-x64-setup.exe"
     if (Test-Path $setup) {
