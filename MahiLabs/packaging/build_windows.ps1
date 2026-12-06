@@ -139,18 +139,38 @@ if ($dotnet) {
         Fail "wix could not be installed; the MSI cannot be built without it"
     }
 
-    # These two directories are bind paths: FlowPilot.wxs refers to them as
-    # $(var.MahiFlowSource) and $(var.MahiMeshSource), which must be absolute.
+    # These directories are bind paths: FlowPilot.wxs refers to them as
+    # $(var.MahiFlowSource) and $(var.MahiMeshSource). They must be absolute and
+    # must end with a separator, because the WiX source appends the ** wildcard
+    # directly to the variable. A path without the trailing separator makes the
+    # harvester look for a file named after the directory itself.
     $wxs = Join-Path $Here "FlowPilot.wxs"
     $msi = Join-Path $Dist "FlowPilot-$Version-windows-x64.msi"
     if (Test-Path $msi) { Remove-Item $msi -Force }
 
-    wix build $wxs `
-        -d MahiFlowSource=(Join-Path $Dist "MahiFlow") `
-        -d MahiMeshSource=(Join-Path $Dist "MahiMesh") `
-        -d Version=$Version `
-        -d IconSource=(Join-Path $Root "resources\mahiflow.ico") `
-        -o $msi
+    $bindPaths = [ordered]@{
+        MahiFlowSource = (Join-Path $Dist "MahiFlow") + [IO.Path]::DirectorySeparatorChar
+        MahiMeshSource = (Join-Path $Dist "MahiMesh") + [IO.Path]::DirectorySeparatorChar
+        IconSource     = (Join-Path $Root "resources\mahiflow.ico")
+        Version        = $Version
+    }
+    foreach ($name in @("MahiFlowSource", "MahiMeshSource")) {
+        $directory = $bindPaths[$name]
+        if (-not (Test-Path $directory)) { Fail "$name points at a missing directory: $directory" }
+        if (-not (Get-ChildItem $directory -Recurse -File | Select-Object -First 1)) {
+            Fail "$name is empty: $directory"
+        }
+    }
+
+    # Built as explicit strings. A bare token like -d Name=(Join-Path $a $b) is
+    # not an expression in PowerShell argument mode, so the parentheses and the
+    # path can reach wix as separate, literal words.
+    $wixArgs = @("build", $wxs)
+    foreach ($name in $bindPaths.Keys) { $wixArgs += @("-d", "$name=$($bindPaths[$name])") }
+    $wixArgs += @("-o", $msi)
+
+    Say "Running: wix $($wixArgs -join ' ')"
+    & wix @wixArgs
     if ($LASTEXITCODE -ne 0) { Fail "wix build failed; no MSI was produced" }
     if (-not (Test-Path $msi)) { Fail "wix reported success but produced no MSI" }
 
