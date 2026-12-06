@@ -110,6 +110,12 @@ jobs:
               tail -60 /tmp/build.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+            # Also emit as an annotation: the summary needs a UI to read, but
+            # annotations come back through the API, which is how this failure
+            # gets diagnosed from an environment that cannot download logs.
+            tail -25 /tmp/build.log | sed 's/%/%25/g' | sed 's/\r//g' | while IFS= read -r line; do
+              echo "::error title=linux-build::$line"
+            done
           fi
           exit "$status"
 
