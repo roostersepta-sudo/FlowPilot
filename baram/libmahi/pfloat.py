@@ -4,10 +4,24 @@
 
 import sys
 
-from PySide6.QtWidgets import QApplication
-
 from mahiflow.coredb.libdb import E
 from mahiflow.services.user_parameters import UserParameters
+
+
+def _tr(message: str) -> str:
+    """Translate a message without requiring a GUI.
+
+    PFloat is a validation type used by the configuration layer, which has to
+    work headless (tests, the HTTP API, batch runs). Importing QtWidgets at
+    module scope for QApplication.translate made every import of it need a
+    display, so Qt is imported here only when a message actually has to be
+    translated.
+    """
+    try:
+        from PySide6.QtCore import QCoreApplication
+        return QCoreApplication.translate('PFloat', message)
+    except Exception:            # Qt not installed, or no application object
+        return message
 
 
 class PFloat():
@@ -23,7 +37,7 @@ class PFloat():
 
         if self._text.startswith('$'):  # Parametric value
             if len(self._text) < 2:
-                raise ValueError(f"{name} - {QApplication.translate('PFloat', 'Invalid Parameter Name')}")
+                raise ValueError(f"{name} - {_tr('Invalid Parameter Name')}")
 
             try:
                 resolvedText = UserParameters().getValue(self._text[1:])
@@ -32,7 +46,7 @@ class PFloat():
 
                 value = float(resolvedText)
             except LookupError:
-                raise ValueError(f"{name} - {QApplication.translate('PFloat', 'Invalid User Parameter')}")
+                raise ValueError(f"{name} - {_tr('Invalid User Parameter')}")
 
             self._isParam = True
             self._resolvedText = resolvedText
@@ -47,14 +61,14 @@ class PFloat():
             self._resolvedText = self._text
 
         if value < low:
-            raise ValueError(QApplication.translate('PFloat', '{0} is less than {1}.').format(name, low))
+            raise ValueError(_tr('{0} is less than {1}.').format(name, low))
         elif value == low and not lowInclusive:
-            raise ValueError(QApplication.translate('PFloat', '{0} should be greater than {1}.').format(name, low))
+            raise ValueError(_tr('{0} should be greater than {1}.').format(name, low))
 
         if value > high:
-            raise ValueError(QApplication.translate('PFloat', '{0} is greater than {1}.').format(name, high))
+            raise ValueError(_tr('{0} is greater than {1}.').format(name, high))
         elif value == high and not highInclusive:
-            raise ValueError(QApplication.translate('PFloat', '{0} should be less than {1}').format(name, high))
+            raise ValueError(_tr('{0} should be less than {1}').format(name, high))
 
         self._value = value
 

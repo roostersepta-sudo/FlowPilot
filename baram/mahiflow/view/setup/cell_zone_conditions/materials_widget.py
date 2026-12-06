@@ -115,7 +115,7 @@ class MaterialsWidget(QWidget):
                 sfXpath = self._xpath + '/phaseInteractions/surfaceTensions'
                 if surfaceTensions := self._surfaceTensionWidget.values():
                     for mid1, mid2, value in surfaceTensions:
-                        db.addElementFromString(sfXpath, '<surfaceTension xmlns="http://www.baramcfd.org/baram">'
+                        db.addElementFromString(sfXpath, '<surfaceTension xmlns="http://www.mahilabs.com/flow">'
                                                          f' <mid>{mid1}</mid><mid>{mid2}</mid><value>0</value>'
                                                          '</surfaceTension>')
                         db.setValue(f'{sfXpath}/surfaceTension[mid="{mid1}"][mid="{mid2}"]/value', value,

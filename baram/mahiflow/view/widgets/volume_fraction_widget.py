@@ -100,7 +100,7 @@ class VolumeFractionWidget(QGroupBox):
                 except LookupError:  # the material should be added if it is not there
                     writer.addElement(xpath,
                                         f'''
-                                            <volumeFraction xmlns="http://www.baramcfd.org/baram">
+                                            <volumeFraction xmlns="http://www.mahilabs.com/flow">
                                                 <material>{mid}</material>
                                                 <fraction>{inputValue}</fraction>
                                             </volumeFraction>

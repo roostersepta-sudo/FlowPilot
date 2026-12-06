@@ -90,7 +90,7 @@ class UserParametersDialog(QDialog):
             elif name not in self._parameters:
                 writer.addElement(self.XPATH,
                                   f'''
-                                <parameter xmlns="http://www.baramcfd.org/baram">
+                                <parameter xmlns="http://www.mahilabs.com/flow">
                                     <name>{name}</name>
                                     <value>{value}</value>
                                 </parameter>

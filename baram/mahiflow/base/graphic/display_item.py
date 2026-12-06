@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from dataclasses import field as dataClassField
 from uuid import UUID
 
-from PySide6.QtGui import QColor
 
 from vtkmodules.vtkCommonDataModel import vtkDataSet
 
@@ -15,6 +14,7 @@ from mahiflow.base.field import Field
 from mahiflow.base.scaffold.scaffolds_db import ScaffoldsDB
 from mahiflow.libmahi.util import getScalarRange, getVectorRange
 
+from libmahi.color import Color
 from libmahi.async_signal import AsyncSignal
 
 
@@ -28,7 +28,7 @@ class DisplayItem:
     visibility: bool = True
     opacity: float = 1
     solidColor: bool = False
-    color: QColor = dataClassField(default_factory=lambda: QColor.fromString('#FFFFFF'))
+    color: Color = dataClassField(default_factory=lambda: Color.fromString('#FFFFFF'))
     edges: bool = False
     faces: bool = True
     frontFaceCulling: bool = False
@@ -47,7 +47,7 @@ class DisplayItem:
         visibility = (e.find('visibility', namespaces=nsmap).text == 'true')
         opacity = float(e.find('opacity', namespaces=nsmap).text)
         solidColor = (e.find('solidColor', namespaces=nsmap).text == 'true')
-        color = QColor.fromString(e.find('color', namespaces=nsmap).text)
+        color = Color.fromString(e.find('color', namespaces=nsmap).text)
         edges = (e.find('edges', namespaces=nsmap).text == 'true')
         faces = (e.find('faces', namespaces=nsmap).text == 'true')
         frontFaceCulling = (e.find('frontFaceCulling', namespaces=nsmap).text == 'true')

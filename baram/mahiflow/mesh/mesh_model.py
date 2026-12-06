@@ -13,7 +13,6 @@ from vtkmodules.vtkFiltersParallel import vtkIntegrateAttributes
 from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
 from vtkmodules.vtkRenderingLOD import vtkQuadricLODActor
 
-from mahiflow.app import app
 from mahiflow.coredb import coredb
 from mahiflow.openfoam import parallel
 from mahiflow.openfoam.file_system import FileSystem
@@ -116,6 +115,7 @@ class RenderingModel(QObject):
     def __init__(self):
         super().__init__()
 
+        from mahiflow.app import app    # GUI only; the mesh model also loads headless
         self._view = app.renderingView
         self._view.viewClosed.connect(self._viewClosed)
 

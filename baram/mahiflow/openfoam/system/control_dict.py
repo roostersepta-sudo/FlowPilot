@@ -4,7 +4,6 @@
 from libmahi.math import calucateDirectionsByRotation
 from libmahi.openfoam.dictionary.dictionary_file import DictionaryFile
 
-from mahiflow.app import app
 from mahiflow.base.base import DirectionSpecificationMethod
 from mahiflow.base.constants import FieldType, VectorComponent, FieldCategory
 from mahiflow.base.dynamic_mesh.dynamic_mesh import MotionType
@@ -433,6 +432,7 @@ class ControlDict(DictionaryFile):
         if monitor.snapOntoBoundary == '0':
             if not monitor.region:
                 for name in self._db.getRegions():
+                    from mahiflow.app import app   # GUI only; writing a case also runs headless
                     if isPointInDataSet(monitor.coordinate.toFloatList(), app.internalMeshActor(name).dataSet):
                         monitor.region = name
                         MonitorService.updatePointMonitorRegion(monitor.monitorBase.uuid, name)

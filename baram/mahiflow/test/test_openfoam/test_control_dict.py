@@ -1,7 +1,11 @@
 import unittest
 
+from lxml import etree
+
+from mahiflow.base.constants import FieldCategory
 from mahiflow.coredb import coredb
-from mahiflow.coredb.monitor_db import MonitorDB, Field
+from mahiflow.coredb.monitor_db import MonitorDB
+from resources import resource
 from mahiflow.openfoam.function_objects.vol_field_value import VolumeReportType
 from mahiflow.openfoam.function_objects.surface_field_value import SurfaceReportType
 from mahiflow.coredb.reference_values_db import ReferenceValuesDB
@@ -12,12 +16,93 @@ boundary = 'testBoundary_1'
 cellZone = 'testCellZone_1'
 
 
+REGION_XML = '''
+    <region xmlns="{ns}">
+        <name>{rname}</name>
+        <material>1</material>
+        <secondaryMaterials/>
+        <phaseInteractions><surfaceTensions/><massTransfers/></phaseInteractions>
+        <cellZones/>
+        <boundaryConditions/>
+        <initialization>
+            <initialValues>
+                <velocity><x>0</x><y>0</y><z>0</z></velocity>
+                <pressure>0</pressure><temperature>300</temperature>
+                <scaleOfVelocity>1</scaleOfVelocity>
+                <turbulentIntensity>1</turbulentIntensity>
+                <turbulentViscosity>10</turbulentViscosity>
+                <intermittency>1</intermittency>
+                <momentumThicknessRe>200</momentumThicknessRe>
+                <volumeFractions/><userDefinedScalars/><species/>
+            </initialValues>
+            <advanced><sections/></advanced>
+        </initialization>
+    </region>
+'''
+
+MONITOR_SECTIONS = {'Force': 'forces', 'Point': 'points',
+                    'Surface': 'surfaces', 'Volume': 'volumes'}
+MONITOR_TEMPLATES = {'Force': 'force_monitor.xml', 'Point': 'point_monitor.xml',
+                     'Surface': 'surface_monitor.xml', 'Volume': 'volume_monitor.xml'}
+
+
+def addRegion(db, rname):
+    """Add a region the way a mesh import leaves it."""
+    from mahiflow.coredb.libdb import ns
+    db.addElementFromString('/regions', REGION_XML.format(ns=ns, rname=rname))
+
+    zones = db.getElement(f'/regions/region[name="{rname}"]/cellZones')
+    czid = 1
+    for zone in db.getElement('/regions').iter(f'{{{ns}}}cellZone'):
+        czid = max(czid, int(zone.get('czid')) + 1)
+
+    zone = etree.parse(resource.file('configurations/cell_zone.xml'),
+                       db._xmlParser).getroot()
+    zone.set('czid', str(czid))
+    zones.append(zone)
+
+
+def addBoundaryCondition(db, rname, bname, physicalType):
+    from mahiflow.coredb.libdb import ns, nsmap
+    bc = etree.parse(resource.file('configurations/boundary_condition.xml'),
+                     db._xmlParser).getroot()
+    bc.find('name', namespaces=nsmap).text = bname
+    bc.find('physicalType', namespaces=nsmap).text = physicalType
+
+    bcid = 1
+    for existing in db.getElement('/regions').iter(f'{{{ns}}}boundaryCondition'):
+        bcid = max(bcid, int(existing.get('bcid')) + 1)
+    bc.set('bcid', str(bcid))
+
+    db.getElement(f'/regions/region[name="{rname}"]/boundaryConditions').append(bc)
+    db._xmlSchema.assertValid(db._xmlTree)
+    return bcid
+
+
+def addMonitor(db, kind):
+    """Add a monitor from the application's own template."""
+    from mahiflow.coredb.libdb import nsmap
+    monitor = etree.parse(
+        resource.file(f'configurations/{MONITOR_TEMPLATES[kind]}'),
+        db._xmlParser).getroot()
+    db.getElement(f'/monitors/{MONITOR_SECTIONS[kind]}').append(monitor)
+    db._xmlSchema.assertValid(db._xmlTree)
+    return monitor.find('name', namespaces=nsmap).text
+
+
 class TestSolver(unittest.TestCase):
     def setUp(self):
         self._db = coredb.createDB()
 
-    def tearDown(self) -> None:
-        coredb.destroy()
+    # The tests below read more naturally with these on the database object.
+    def _addRegion(self, rname):
+        return addRegion(self._db, rname)
+
+    def _addBoundaryCondition(self, rname, bname, physicalType):
+        return addBoundaryCondition(self._db, rname, bname, physicalType)
+
+    def _addMonitor(self, kind):
+        return addMonitor(self._db, kind)
 
     def testTransientFixedTimeStep(self):
         self._db.setValue('.//general/timeTransient', 'true')
@@ -67,9 +152,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue('.//runConditions/maximumNumberOfDataFiles'), content['purgeWrite'])
 
     def testForceMonitor(self):
-        self._db.addRegion('')
-        bcid = self._db.addBoundaryCondition('', boundary, 'wall')
-        name = self._db.addForceMonitor()
+        self._addRegion('')
+        bcid = self._addBoundaryCondition('', boundary, 'wall')
+        name = self._addMonitor('Force')
         xpath = MonitorDB.getForceMonitorXPath(name)
         self._db.setValue(xpath + '/boundaries', str(bcid))
         self._db.setValue(xpath + '/region', '')
@@ -102,9 +187,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testForceMonitorMultiRegion(self):
-        self._db.addRegion(rname)
-        bcid = self._db.addBoundaryCondition(rname, boundary, 'wall')
-        name = self._db.addForceMonitor()
+        self._addRegion(rname)
+        bcid = self._addBoundaryCondition(rname, boundary, 'wall')
+        name = self._addMonitor('Force')
         xpath = MonitorDB.getForceMonitorXPath(name)
         self._db.setValue(xpath + '/boundaries', str(bcid))
         self._db.setValue(xpath + '/region', rname)
@@ -139,9 +224,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testPointMonitor(self):
-        name = self._db.addPointMonitor()
+        name = self._addMonitor('Point')
         xpath = MonitorDB.getPointMonitorXPath(name)
-        self._db.setValue(xpath + '/field/field', Field.PRESSURE.value)
+        self._db.setValue(xpath + '/field/fieldCategory', FieldCategory.BASIC.value)
 
         content = ControlDict().build().asDict()
 
@@ -153,11 +238,11 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testPointMonitorSnapOntoBoundary(self):
-        self._db.addRegion('')
-        bcid = self._db.addBoundaryCondition('', boundary, 'wall')
-        name = self._db.addPointMonitor()
+        self._addRegion('')
+        bcid = self._addBoundaryCondition('', boundary, 'wall')
+        name = self._addMonitor('Point')
         xpath = MonitorDB.getPointMonitorXPath(name)
-        self._db.setValue(xpath + '/field/field', Field.SPEED.value)
+        self._db.setValue(xpath + '/field/fieldCategory', FieldCategory.BASIC.value)
         self._db.setValue(xpath + '/snapOntoBoundary', 'true')
         self._db.setValue(xpath + '/boundary', str(bcid))
 
@@ -182,9 +267,9 @@ class TestSolver(unittest.TestCase):
 
     def testPointMaterialMonitor(self):
         mid = self._db.addMaterial('water-liquid')
-        name = self._db.addPointMonitor()
+        name = self._addMonitor('Point')
         xpath = MonitorDB.getPointMonitorXPath(name)
-        self._db.setValue(xpath + '/field/field', Field.MATERIAL.value)
+        self._db.setValue(xpath + '/field/fieldCategory', FieldCategory.PHASE.value)
         self._db.setValue(xpath + '/field/mid', str(mid))
 
         self._db.setValue('.//models/multiphaseModels/model', 'volumeOfFluid')
@@ -199,12 +284,12 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testSurfaceMonitor(self):
-        self._db.addRegion(rname)
-        bcid = self._db.addBoundaryCondition(rname, boundary, 'wall')
-        name = self._db.addSurfaceMonitor()
+        self._addRegion(rname)
+        bcid = self._addBoundaryCondition(rname, boundary, 'wall')
+        name = self._addMonitor('Surface')
         xpath = MonitorDB.getSurfaceMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', SurfaceReportType.AREA_WEIGHTED_AVERAGE.value)
-        self._db.setValue(xpath + '/field/field', Field.X_VELOCITY.value)
+        self._db.setValue(xpath + '/field/fieldCategory', FieldCategory.BASIC.value)
         self._db.setValue(xpath + '/surface', str(bcid))
 
         content = ControlDict().build().asDict()
@@ -233,9 +318,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual('none', content['functions']['components1']['writeControl'])
 
     def testSurfaceMonitorMassWeightedAverage(self):
-        self._db.addRegion('')
-        bcid = self._db.addBoundaryCondition('', boundary, 'wall')
-        name = self._db.addSurfaceMonitor()
+        self._addRegion('')
+        bcid = self._addBoundaryCondition('', boundary, 'wall')
+        name = self._addMonitor('Surface')
         xpath = MonitorDB.getSurfaceMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', SurfaceReportType.MASS_WEIGHTED_AVERAGE.value)
         self._db.setValue(xpath + '/field/field', Field.TURBULENT_KINETIC_ENERGY.value)
@@ -258,9 +343,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testSurfaceMonitorMassFlowRate(self):
-        self._db.addRegion(rname)
-        bcid = self._db.addBoundaryCondition(rname, boundary, 'wall')
-        name = self._db.addSurfaceMonitor()
+        self._addRegion(rname)
+        bcid = self._addBoundaryCondition(rname, boundary, 'wall')
+        name = self._addMonitor('Surface')
         xpath = MonitorDB.getSurfaceMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', SurfaceReportType.MASS_FLOW_RATE.value)
         self._db.setValue(xpath + '/surface', str(bcid))
@@ -282,9 +367,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testSurfaceMonitorVolumeFlowRate(self):
-        self._db.addRegion('')
-        bcid = self._db.addBoundaryCondition('', boundary, 'wall')
-        name = self._db.addSurfaceMonitor()
+        self._addRegion('')
+        bcid = self._addBoundaryCondition('', boundary, 'wall')
+        name = self._addMonitor('Surface')
         xpath = MonitorDB.getSurfaceMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', SurfaceReportType.VOLUME_FLOW_RATE.value)
         self._db.setValue(xpath + '/surface', str(bcid))
@@ -305,8 +390,8 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testVolumeMonitorAll(self):
-        self._db.addRegion(rname)
-        name = self._db.addVolumeMonitor()
+        self._addRegion(rname)
+        name = self._addMonitor('Volume')
         xpath = MonitorDB.getVolumeMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', VolumeReportType.VOLUME_AVERAGE.value)
         self._db.setValue(xpath + '/field/field', Field.TURBULENT_DISSIPATION_RATE.value)
@@ -325,9 +410,9 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(self._db.getValue(xpath + '/writeInterval'), content['functions'][name]['writeInterval'])
 
     def testVolumeMonitorCellZone(self):
-        self._db.addRegion('')
+        self._addRegion('')
         czid = self._db.addCellZone('', cellZone)
-        name = self._db.addVolumeMonitor()
+        name = self._addMonitor('Volume')
         xpath = MonitorDB.getVolumeMonitorXPath(name)
         self._db.setValue(xpath + '/reportType', VolumeReportType.VOLUME_INTEGRAL.value)
         self._db.setValue(xpath + '/field/field', Field.SPECIFIC_DISSIPATION_RATE.value)

@@ -1,6 +1,7 @@
 import unittest
 
 from mahiflow.coredb import coredb
+from mahiflow.coredb.libdb import DBError, ValueException
 
 
 class TestInputNumberListType(unittest.TestCase):
@@ -28,8 +29,11 @@ class TestInputNumberListType(unittest.TestCase):
 
     def testInvalidNotation(self):
         written = '2.345 1.234e 4.567'
-        error = self.db.setValue(self.path, written)
-        self.assertEqual(coredb.Error.FLOAT_ONLY, error)
+        # setValue() raises ValueException carrying the DBError; it does not
+        # return an error code.
+        with self.assertRaises(ValueException) as caught:
+            self.db.setValue(self.path, written)
+        self.assertEqual(caught.exception.args[0], DBError.FLOAT_ONLY)
 
     def tearDown(self) -> None:
         coredb.destroy()

@@ -46,7 +46,7 @@ class GeneralDB:
 #     def scalarAdded(self, db, scalarID):
 #         ABLScalars = db.getElement(self.ABL_SCALARS_XPATH)
 #
-#         ABLScalars.append(xml.createElement('<scalar xmlns="http://www.baramcfd.org/baram">'
+#         ABLScalars.append(xml.createElement('<scalar xmlns="http://www.mahilabs.com/flow">'
 #                                             f'  <scalarID>{scalarID}</scalarID>'
 #                                             '   <value>0</value>'
 #                                             '</scalar>'))
@@ -62,9 +62,9 @@ class GeneralDB:
 #     ABL_SPECIES_XPATH = GeneralDB.GENERAL_XPATH + '/atmosphericBoundaryLayer/species'
 #
 #     def mixtureAdded(self, db, mid: str, species, primary):
-#         mixture = xml.createElement(f'<mixture xmlns="http://www.baramcfd.org/baram"><mid>{mid}</mid></mixture>')
+#         mixture = xml.createElement(f'<mixture xmlns="http://www.mahilabs.com/flow"><mid>{mid}</mid></mixture>')
 #         for sid in species:
-#             mixture.append(xml.createElement(f'<specie xmlns="http://www.baramcfd.org/baram">'
+#             mixture.append(xml.createElement(f'<specie xmlns="http://www.mahilabs.com/flow">'
 #                                              f' <mid>{sid}</mid><value>{1 if sid == primary else 0}</value>'
 #                                              f'</specie>'))
 #
@@ -75,7 +75,7 @@ class GeneralDB:
 #
 #     def specieAdded(self, db, mid: str, mixtureID):
 #         mixture = db.getElements(f'{self.ABL_SPECIES_XPATH}/mixture[mid="{mixtureID}"]')
-#         mixture.append(xml.createElement('<specie xmlns="http://www.baramcfd.org/baram">'
+#         mixture.append(xml.createElement('<specie xmlns="http://www.mahilabs.com/flow">'
 #                                          f' <mid>{mid}</mid><value>0</value>'
 #                                          '</specie>'))
 #

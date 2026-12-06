@@ -10,12 +10,17 @@ from lxml import etree
 from lxml.builder import ElementMaker
 
 
-# The case-file XML namespace. Deliberately NOT rebranded: it is the identity
-# of the configuration.h5 format, not a product name. Every case written by
-# this application inherits it, so changing it would invalidate existing cases
-# against the schema. Branding lives in app_properties.py instead.
-ns = 'http://www.baramcfd.org/baram'
+# The case-file XML namespace: the identity of the configuration.h5 format.
+#
+# It was rebranded with the application. Cases written before the rebrand carry
+# ``nsLegacy`` instead; Coredb.load() rewrites them on the way in, so an old
+# case still opens. Do not change ``ns`` again without adding another entry to
+# ``legacyNamespaces``, or every case written by this version stops loading.
+ns = 'http://www.mahilabs.com/flow'
 nsmap = {'': ns}
+
+nsLegacy = 'http://www.baramcfd.org/baram'
+legacyNamespaces = (nsLegacy,)
 
 
 class DBError(Enum):

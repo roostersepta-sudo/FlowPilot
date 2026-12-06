@@ -64,7 +64,9 @@ class MonitorBaseConfiguration:
     uuid: UUID
     name: str
     writeInterval: str
-    functionName: str = None
+    # Optional in this dataclass, but the schema requires the element, so
+    # toElement() would fail on None. Default to an empty string.
+    functionName: str = ''
     showChart: bool = True
 
     @staticmethod
@@ -74,7 +76,7 @@ class MonitorBaseConfiguration:
             uuid=UUID(e.find('uuid', namespaces=nsmap).text),
             name=e.find('name', namespaces=nsmap).text,
             writeInterval=e.find('writeInterval', namespaces=nsmap).text,
-            functionName=e.find('functionName', namespaces=nsmap).text)
+            functionName=getattr(e.find('functionName', namespaces=nsmap), 'text', None) or '')
 
 
 @dataclass

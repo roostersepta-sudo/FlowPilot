@@ -22,7 +22,7 @@ class InitializationDB:
 
     @classmethod
     def buildSectionUserDefinedScalar(cls, scalarId, value):
-        return ('<scalar xmlns="http://www.baramcfd.org/baram">'
+        return ('<scalar xmlns="http://www.mahilabs.com/flow">'
                 f'  <scalarID>{scalarId}</scalarID>'
                 f'  <value disabled="{"false" if value else "true"}">{value if value else 0}</value>'
                 '</scalar>')
@@ -44,13 +44,13 @@ class MaterialObserver(IMaterialObserver):
 
     def specieAdded(self, db, mid: str, mixtureID):
         for mixture in db.getElements(f'{INITIALIZATION_XPATH}/initialValues/species/mixture[mid="{mixtureID}"]'):
-            mixture.append(xml.createElement('<specie xmlns="http://www.baramcfd.org/baram">'
+            mixture.append(xml.createElement('<specie xmlns="http://www.mahilabs.com/flow">'
                                              f' <mid>{mid}</mid><value>0</value>'
                                              '</specie>'))
 
         for mixture in db.getElements(
                 f'{INITIALIZATION_XPATH}/advanced/sections/section/species/mixture[mid="{mixtureID}"]'):
-            mixture.append(xml.createElement('<specie xmlns="http://www.baramcfd.org/baram">'
+            mixture.append(xml.createElement('<specie xmlns="http://www.mahilabs.com/flow">'
                                              f' <mid>{mid}</mid><value>0</value>'
                                              '</specie>'))
 
@@ -66,10 +66,10 @@ class MaterialObserver(IMaterialObserver):
 class RegionMaterialObserver(IRegionMaterialObserver):
     def materialsUpdating(self, db, rname, primary, secondaries, species):
         ratiosXML = self._specieRatiosXML(species)
-        initialValuesSpeciesXML = f'''<mixture xmlns="http://www.baramcfd.org/baram">
+        initialValuesSpeciesXML = f'''<mixture xmlns="http://www.mahilabs.com/flow">
                                         <mid>{primary}</mid>{ratiosXML}
                                       </mixture>'''
-        sectionSpeicesXML = f'''<mixture disabled="true" xmlns="http://www.baramcfd.org/baram">
+        sectionSpeicesXML = f'''<mixture disabled="true" xmlns="http://www.mahilabs.com/flow">
                                     <mid>{primary}</mid>{ratiosXML}
                                 </mixture>'''
 
@@ -110,14 +110,14 @@ class RegionMaterialObserver(IRegionMaterialObserver):
     def _addVolumeFractions(self, parent, mids: list[str]):
         for mid in mids:
             if xml.getElement(parent, f'volumeFraction[material="{mid}"]') is None:
-                parent.append(xml.createElement('<volumeFraction xmlns="http://www.baramcfd.org/baram">'
+                parent.append(xml.createElement('<volumeFraction xmlns="http://www.mahilabs.com/flow">'
                                                 f'  <material>{mid}</material><fraction>0</fraction>'
                                                 '</volumeFraction>'))
 
 
 class ScalarObserver(IUserDefinedScalarObserver):
     def scalarAdded(self, db, scalarID):
-        scalarXML = f'''<scalar xmlns="http://www.baramcfd.org/baram">
+        scalarXML = f'''<scalar xmlns="http://www.mahilabs.com/flow">
                             <scalarID>{scalarID}</scalarID>
                             <value disabled="true">0</value>
                         </scalar>'''

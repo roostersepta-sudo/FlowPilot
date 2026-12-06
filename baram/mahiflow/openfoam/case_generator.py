@@ -10,7 +10,6 @@ from libmahi import utils
 from libmahi.exception import CanceledException
 from libmahi.run import RunUtility, RunParallelUtility
 
-from mahiflow.app import app
 from mahiflow.base.model.DPM_model import DPMModelManager
 from mahiflow.base.model.model import DPMParticleType
 from mahiflow.coredb import coredb
@@ -232,6 +231,7 @@ class CaseGenerator(QObject):
         if nProcessorFolders > 1:
             self.progress.emit(self.tr('Decomposing Field Data...'))
 
+            from mahiflow.app import app   # GUI only; case generation also runs headless
             console = app.window.consoleView()
             self._cm = RunUtility('decomposePar', '-allRegions', '-fields', '-latestTime', '-case', caseRoot, cwd=caseRoot)
             self._cm.output.connect(console.append)

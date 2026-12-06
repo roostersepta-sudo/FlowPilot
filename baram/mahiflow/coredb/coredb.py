@@ -195,7 +195,7 @@ class _CoreDB(object):
             return '$' + parameter
 
         path = self._xmlTree.getelementpath(element)
-        schema = self._schema.find('/{http://www.baramcfd.org/baram}configuration/' + path, namespaces=nsmap)
+        schema = self._schema.find('/{http://www.mahilabs.com/flow}configuration/' + path, namespaces=nsmap)
 
         if schema is None:
             raise LookupError
@@ -228,7 +228,7 @@ class _CoreDB(object):
         element = self.getElement(xpath)
 
         path = self._xmlTree.getelementpath(element)
-        schema = self._schema.find('/{http://www.baramcfd.org/baram}configuration/' + path, namespaces=nsmap)
+        schema = self._schema.find('/{http://www.mahilabs.com/flow}configuration/' + path, namespaces=nsmap)
 
         if schema is None:
             raise LookupError
@@ -733,11 +733,16 @@ class _CoreDB(object):
         return self._configCount
 
     def saveAs(self, path: str):
+        # Written as a scalar, which is what load() reads. It used to be a
+        # one-element array here, so a case saved with Save As could not be
+        # opened again.
         f = h5py.File(path, 'w')
         try:
             dt = h5py.string_dtype(encoding='utf-8')
-            ds = f.create_dataset('configuration', (1,), dtype=dt)
-            ds[0] = etree.tostring(self._xmlTree, xml_declaration=True, encoding='UTF-8')
+            f.create_dataset('configuration', data=
+                             etree.tostring(self._xmlTree.getroot(),
+                                            xml_declaration=True, encoding='UTF-8'),
+                             dtype=dt)
 
         finally:
             f.close()
@@ -760,9 +765,14 @@ class _CoreDB(object):
             if h5py.check_string_dtype(ds.dtype) is None:
                 raise ValueError
 
-            root = etree.fromstring(ds[()])
+            xml = ds[()]
+            if isinstance(xml, (list, tuple)):   # tolerate the old array layout
+                xml = xml[0]
+            if isinstance(xml, bytes) and not xml.lstrip().startswith(b'<'):
+                raise ValueError('configuration dataset is not XML')
+            root = etree.fromstring(xml)
 
-        migrate.migrate(root, path)
+        root = migrate.migrate(root, path)   # may return a rebranded root
 
         tree = etree.ElementTree(root)
         self._xmlSchema.assertValid(tree)

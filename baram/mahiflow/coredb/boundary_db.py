@@ -10,7 +10,7 @@ from mahiflow.coredb import coredb
 from mahiflow.coredb.material_db import IMaterialObserver
 from mahiflow.coredb.region_db import IRegionMaterialObserver, RegionDB, REGION_XPATH
 from mahiflow.coredb.scalar_model_db import IUserDefinedScalarObserver
-from mahiflow.view.widgets.multi_selector_dialog import SelectorItem
+from mahiflow.coredb.selector_item import SelectorItem
 
 
 BOUNDARY_CONDITION_XPATH = REGION_XPATH + '/boundaryConditions/boundaryCondition'
@@ -324,7 +324,7 @@ class MaterialObserver(IMaterialObserver):
 
     def specieAdded(self, db, mid: str, mixtureID: str):
         for mixture in db.getElements(f'{BOUNDARY_CONDITION_XPATH}/species/mixture[mid="{mixtureID}"]'):
-            mixture.append(xml.createElement('<specie xmlns="http://www.baramcfd.org/baram">'
+            mixture.append(xml.createElement('<specie xmlns="http://www.mahilabs.com/flow">'
                                              f' <mid>{mid}</mid><value>0</value>'
                                              '</specie>'))
 
@@ -338,7 +338,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
     def materialsUpdating(self, db, rname: str, primary: str, secondaries: list[str], species):
         def addWallAdhesion(parent, mid1, mid2):
             if xml.getElement(parent, f'wallAdhesion[mid="{mid1}"][mid="{mid2}"]') is None:
-                parent.append(xml.createElement('<wallAdhesion xmlns="http://www.baramcfd.org/baram"> '
+                parent.append(xml.createElement('<wallAdhesion xmlns="http://www.mahilabs.com/flow"> '
                                                 f'  <mid>{mid1}</mid>'
                                                 f'  <mid>{mid2}</mid>'
                                                 '   <contactAngle>90</contactAngle>'
@@ -347,7 +347,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
                                                 '   <characteristicVelocityScale>0.001</characteristicVelocityScale>'
                                                 '</wallAdhesion>'))
 
-        speicesXML = f'''<mixture xmlns="http://www.baramcfd.org/baram">
+        speicesXML = f'''<mixture xmlns="http://www.mahilabs.com/flow">
                             <mid>{primary}</mid>{self._specieRatiosXML(species)}
                          </mixture>'''
 
@@ -363,7 +363,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
                     addWallAdhesion(wallAdhesions, secondaries[i], secondaries[j])
 
                 if xml.getElement(volumeFractions, f'volumeFraction[material="{secondaries[i]}"]') is None:
-                    volumeFractions.append(xml.createElement('<volumeFraction xmlns="http://www.baramcfd.org/baram">'
+                    volumeFractions.append(xml.createElement('<volumeFraction xmlns="http://www.mahilabs.com/flow">'
                                                              f' <material>{secondaries[i]}</material>'
                                                              f' <fraction>0</fraction>'
                                                              '</volumeFraction>'))
@@ -376,7 +376,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
 
 class ScalarObserver(IUserDefinedScalarObserver):
     def scalarAdded(self, db, scalarID):
-        scalarXML = f'''<scalar xmlns="http://www.baramcfd.org/baram">
+        scalarXML = f'''<scalar xmlns="http://www.mahilabs.com/flow">
                             <scalarID>{scalarID}</scalarID>
                             <value>0</value>
                         </scalar>'''

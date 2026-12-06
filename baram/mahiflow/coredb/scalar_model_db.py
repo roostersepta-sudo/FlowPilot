@@ -96,7 +96,7 @@ class UserDefinedScalarsDB:
         scalars = _rootElement()
         scalars.append(
             xml.createElement(
-                f'<scalar scalarID="{newID}" xmlns="http://www.baramcfd.org/baram">'
+                f'<scalar scalarID="{newID}" xmlns="http://www.mahilabs.com/flow">'
                 f'  <fieldName>{scalar.fieldName}</fieldName>'
                 f'  <region>{scalar.rname}</region>'
                 f'  <material>{scalar.material}</material>'

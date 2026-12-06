@@ -12,32 +12,7 @@ from vtkmodules.vtkRenderingCore import vtkColorTransferFunction
 from resources import resource
 
 
-# The value of enumeration corresponds to VTK "ColorMaps.json" name
-class ColormapScheme(Enum):
-    BlueToRedRainbow = 'Blue to Red Rainbow'
-    CoolToWarm = 'Cool to Warm'
-    Gray    = 'Grayscale'
-    Inferno = 'Inferno (matplotlib)'
-    Jet     = 'Jet'
-    Plasma  = 'Plasma (matplotlib)'
-    RainbowBlendedWhite = 'Rainbow Blended White'
-    Reds    = 'Reds'
-    Turbo   = 'Turbo'
-    Viridis = 'Viridis (matplotlib)'
-
-
-colormapName = {
-    ColormapScheme.BlueToRedRainbow: QCoreApplication.translate('Colormap', u'Blue to Red Rainbow'),
-    ColormapScheme.CoolToWarm: QCoreApplication.translate('Colormap', u'Cool to Warm'),
-    ColormapScheme.Gray:    QCoreApplication.translate('Colormap', u'Gray'),
-    ColormapScheme.Inferno: QCoreApplication.translate('Colormap', u'Inferno'),
-    ColormapScheme.Jet:     QCoreApplication.translate('Colormap', u'Jet'),
-    ColormapScheme.Plasma:  QCoreApplication.translate('Colormap', u'Plasma'),
-    ColormapScheme.RainbowBlendedWhite: QCoreApplication.translate('Colormap', u'Rainbow Blended White'),
-    ColormapScheme.Reds:    QCoreApplication.translate('Colormap', u'Reds'),
-    ColormapScheme.Turbo:   QCoreApplication.translate('Colormap', u'Turbo'),
-    ColormapScheme.Viridis: QCoreApplication.translate('Colormap', u'Viridis'),
-}
+from libmahi.colormap_scheme import ColormapScheme, colormapName   # noqa: F401 (re-exported)
 
 
 vtkMaps = {}

@@ -3,7 +3,6 @@
 
 from dataclasses import dataclass
 
-from mahiflow.app import app
 from mahiflow.base.event_bus import EventBus
 from mahiflow.base.boundary.boundary import PatchInteraction
 from mahiflow.base.boundary.boundary_data import BoundaryData
@@ -170,6 +169,9 @@ class BoundaryService:
 
         master = boundary if boundary.startFace < couple.startFace else couple
         if master.zoneAverageDirection is None:
+            # Imported here because mahiflow.app pulls in QtWidgets; the rest of
+            # this service works without a display (batch runs, the HTTP API).
+            from mahiflow.app import app
             master.zoneAverageDirection = app.meshModel().actorInfo(int(master.bcid)).getZoneAverageDirection()
 
         return master.zoneAverageDirection

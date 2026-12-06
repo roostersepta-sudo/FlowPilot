@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-from dataclasses import dataclass
 from enum import Enum, auto
 
 from PySide6.QtWidgets import QDialog, QListWidgetItem
 from PySide6.QtCore import Qt
 
+from mahiflow.coredb.selector_item import SelectorItem    # noqa: F401  (re-exported)
 from .multi_selector_dialog_ui import Ui_MultiSelectorDialog
 from libmahi.sort_utils import naturalKey
 
@@ -16,12 +16,6 @@ class ListDataRole(Enum):
     FILTERING_TEXT = auto()
     SELECTION_FLAG = auto()
 
-
-@dataclass
-class SelectorItem:
-    label: str
-    text: str
-    data: str
 
 
 class MultiSelectorDialog(QDialog):

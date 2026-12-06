@@ -20,15 +20,17 @@ class TestMigration(unittest.TestCase):
 
     def testV1(self):
         tree = etree.parse(self.dataFolder/'v1.xml')
-        migrate.migrate(tree.getroot())
+        # migrate() returns the root: a pre-rebrand file is re-namespaced, and
+        # that returns a new element rather than editing the parsed one.
+        root = migrate.migrate(tree.getroot(), None)
 
-        self.db._xmlSchema.assertValid(tree)
+        self.db._xmlSchema.assertValid(root)
 
     def testV1a(self):
         tree = etree.parse(self.dataFolder/'v1a.xml')
-        migrate.migrate(tree.getroot())
+        root = migrate.migrate(tree.getroot(), None)
 
-        self.db._xmlSchema.assertValid(tree)
+        self.db._xmlSchema.assertValid(root)
 
 
 if __name__ == '__main__':

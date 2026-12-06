@@ -8,7 +8,7 @@ from mahiflow.coredb import coredb
 from mahiflow.coredb.material_db import IMaterialObserver
 from mahiflow.coredb.region_db import IRegionMaterialObserver, RegionDB, REGION_XPATH, CELL_ZONE_NAME_FOR_REGION
 from mahiflow.coredb.scalar_model_db import IUserDefinedScalarObserver
-from mahiflow.view.widgets.multi_selector_dialog import SelectorItem
+from mahiflow.coredb.selector_item import SelectorItem
 
 
 CELL_ZONE_CONDITION_XPATH = REGION_XPATH + '/cellZones/cellZone'
@@ -111,7 +111,7 @@ def copyCellZoneConditions(sourceID, targetID):
 def _addMaterialSourceTerm(parent, mid):
     if xml.getElement(parent, f'materialSource[material="{mid}"]') is None:
         parent.append(
-            xml.createElement('<materialSource xmlns="http://www.baramcfd.org/baram" disabled="true">'
+            xml.createElement('<materialSource xmlns="http://www.mahilabs.com/flow" disabled="true">'
                               f'  <material>{mid}</material>'
                               '   <unit>valueForEntireCellZone</unit>'
                               '    <specification>constant</specification>'
@@ -132,7 +132,7 @@ class MaterialObserver(IMaterialObserver):
                 _addMaterialSourceTerm(sourceTerms, mid)
 
             for mixture in xml.getElements(cellZone, f'fixedValues/species/mixture[mid="{mixtureID}"]'):
-                mixture.append(xml.createElement('<specie xmlns="http://www.baramcfd.org/baram">'
+                mixture.append(xml.createElement('<specie xmlns="http://www.mahilabs.com/flow">'
                                                  f' <mid>{mid}</mid><value disabled="true">0</value>'
                                                  '</specie>'))
 
@@ -151,7 +151,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
         for mid in species:
             fixedValuesSpeciesXML += f'<specie><mid>{mid}</mid><value disabled="true">0</value></specie>'
 
-        fixedValuesSpeciesXML = f'''<mixture xmlns="http://www.baramcfd.org/baram">
+        fixedValuesSpeciesXML = f'''<mixture xmlns="http://www.mahilabs.com/flow">
                                         <mid>{primary}</mid>{fixedValuesSpeciesXML}
                                     </mixture>'''
 
@@ -177,7 +177,7 @@ class RegionMaterialObserver(IRegionMaterialObserver):
 
 class ScalarObserver(IUserDefinedScalarObserver):
     def scalarAdded(self, db, scalarID):
-        sourceTermXML = f'''<scalarSource disabled="true" xmlns="http://www.baramcfd.org/baram">
+        sourceTermXML = f'''<scalarSource disabled="true" xmlns="http://www.mahilabs.com/flow">
                                 <scalarID>{scalarID}</scalarID>
                                 <unit>valueForEntireCellZone</unit>
                                 <specification>constant</specification>
@@ -185,7 +185,7 @@ class ScalarObserver(IUserDefinedScalarObserver):
                                 <piecewiseLinear><t>0</t><v>0</v></piecewiseLinear>
                                 <polynomial>0</polynomial>
                              </scalarSource>'''
-        fixedValueXML = f'''<scalar xmlns="http://www.baramcfd.org/baram">
+        fixedValueXML = f'''<scalar xmlns="http://www.mahilabs.com/flow">
                                 <scalarID>{scalarID}</scalarID>
                                 <value disabled="true">0</value>
                             </scalar>'''

@@ -533,7 +533,7 @@ class Injection:
         return Injection.fromElement(
             etree.fromstring(
                 '''
-                <injection xmlns="http://www.baramcfd.org/baram">
+                <injection xmlns="http://www.mahilabs.com/flow">
                     <name></name>
                     <type>cone</type>
                     <injectorProperties>

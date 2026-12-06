@@ -12,7 +12,6 @@ from vtkmodules.vtkCommonCore import VTK_MULTIBLOCK_DATA_SET, VTK_UNSTRUCTURED_G
 
 from libmahi.openfoam.constants import Directory
 
-from mahiflow.app import app
 from mahiflow.base.event_bus import EventBus, RegionComponents
 from mahiflow.base.graphic.graphics_db import GraphicsDB
 from mahiflow.base.model.DPM_model import DPMModelManager
@@ -156,6 +155,7 @@ class PolyMeshLoader(QObject):
 
         await self._updateMeshModel(vtkMesh)
         if updated:
+            from mahiflow.app import app    # GUI only; the loader also runs headless
             app.updateMesh()
 
     async def loadVtk(self):
@@ -344,6 +344,7 @@ class PolyMeshLoader(QObject):
 
             internalMeshes[rname] = vtkMesh[rname]['internalMesh']
 
+        from mahiflow.app import app    # GUI only; the loader also runs headless
         app.updateMeshModel(meshModel, cellZones, internalMeshes, boundaryInfos)
 
         ScaffoldsDB().rematchBoundaries()

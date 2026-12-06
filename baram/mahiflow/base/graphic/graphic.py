@@ -7,7 +7,6 @@ from enum import Enum
 from typing import ClassVar
 from uuid import UUID
 
-from PySide6.QtGui import QColor
 from vtkmodules.vtkCommonDataModel import vtkMultiBlockDataSet, vtkUnstructuredGrid
 from vtkmodules.vtkFiltersFlowPaths import vtkStreamTracer
 
@@ -20,9 +19,10 @@ from mahiflow.coredb.libdb import E, nsmap
 from mahiflow.openfoam.openfoam_reader import OpenFOAMReader
 from mahiflow.openfoam.solver_field import getSolverFieldName
 from libmahi.async_signal import AsyncSignal
+from libmahi.color import Color
 from libmahi.colormap import NFM_DARK_SLATE_GRAY, NFM_LIGHT_GRAY
 from libmahi.openfoam.polymesh import addCoordinateVector, collectInternalMesh
-from widgets.rendering.color_scheme import ColormapScheme
+from libmahi.colormap_scheme import ColormapScheme
 
 
 class StreamlineIntegratorType(Enum):
@@ -83,8 +83,8 @@ class Graphic:
     labelFormat: str = '%-#6.5g'
     useCustomColorScheme: bool = False
     colorScheme: ColormapScheme = ColormapScheme.BlueToRedRainbow
-    customMinColor: QColor = dataClassField(default_factory=lambda: QColor.fromString('#000000'))
-    customMaxColor: QColor = dataClassField(default_factory=lambda: QColor.fromString('#FFFFFF'))
+    customMinColor: Color = dataClassField(default_factory=lambda: Color.fromString('#000000'))
+    customMaxColor: Color = dataClassField(default_factory=lambda: Color.fromString('#FFFFFF'))
 
     includeVectors: bool = False
     vectorField: Field = VELOCITY
@@ -103,8 +103,8 @@ class Graphic:
     rangeMin: float = 0  # Not a configuration, Not saved in CoreDB
     rangeMax: float = 0  # Not a configuration, Not saved in CoreDB
 
-    background1: QColor = dataClassField(default_factory=lambda: QColor.fromString(NFM_LIGHT_GRAY))
-    background2: QColor = dataClassField(default_factory=lambda: QColor.fromString(NFM_DARK_SLATE_GRAY))
+    background1: Color = dataClassField(default_factory=lambda: Color.fromString(NFM_LIGHT_GRAY))
+    background2: Color = dataClassField(default_factory=lambda: Color.fromString(NFM_DARK_SLATE_GRAY))
 
     def __post_init__(self):
         self.instanceUpdated = AsyncSignal(UUID)
@@ -138,8 +138,8 @@ class Graphic:
         labelFormat = e.find('labelFormat', namespaces=nsmap).text
         useCustomColorScheme = True if e.find('useCustomColorScheme', namespaces=nsmap).text == 'true' else False
         colorScheme = ColormapScheme(e.find('colorScheme', namespaces=nsmap).text)
-        customMinColor = QColor.fromString(e.find('customMinColor', namespaces=nsmap).text)
-        customMaxColor = QColor.fromString(e.find('customMaxColor', namespaces=nsmap).text)
+        customMinColor = Color.fromString(e.find('customMinColor', namespaces=nsmap).text)
+        customMaxColor = Color.fromString(e.find('customMaxColor', namespaces=nsmap).text)
 
         includeVectors = True if e.find('includeVectors', namespaces=nsmap).text == 'true' else False
         vectorFieldCategory = FieldCategory(e.find('vectorFieldCategory', namespaces=nsmap).text)
@@ -165,8 +165,8 @@ class Graphic:
             displayItems[item.scaffoldUuid] = item
 
         rendering = e.find('rendering', namespaces=nsmap)
-        background1 = QColor.fromString(rendering.find('background1', namespaces=nsmap).text)
-        background2 = QColor.fromString(rendering.find('background2', namespaces=nsmap).text)
+        background1 = Color.fromString(rendering.find('background1', namespaces=nsmap).text)
+        background2 = Color.fromString(rendering.find('background2', namespaces=nsmap).text)
 
         graphic = Graphic(uuid=uuid,
                           name=name,
@@ -334,10 +334,10 @@ class Graphic:
         await self.displayItemRemoved.emit(scaffoldUuid)
         self.saveToCoreDB()
 
-    def updateBackground1(self, color: QColor):
+    def updateBackground1(self, color: Color):
         self.background1 = color
         self.saveToCoreDB()
 
-    def updateBackground2(self, color: QColor):
+    def updateBackground2(self, color: Color):
         self.background2 = color
         self.saveToCoreDB()

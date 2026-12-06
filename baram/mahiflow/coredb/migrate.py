@@ -10,13 +10,13 @@ from uuid import UUID, uuid4
 from lxml import etree
 import pandas as pd
 
-from mahiflow.coredb.libdb import E
+from mahiflow.coredb.libdb import E, ns, legacyNamespaces
 
 from resources import resource
 
 logger = logging.getLogger(__name__)
 
-_ns = 'http://www.baramcfd.org/baram'
+_ns = ns
 _nsmap = {'': _ns}
 
 MATERIALS_PATH = 'materials.csv'
@@ -62,7 +62,7 @@ def _version_1(root: etree.Element, path):
     for p in root.findall(f'regions/region/cellZones/cellZone/actuatorDisk', namespaces=_nsmap):
         if p.find('upstreamPoint', namespaces=_nsmap) is None:
             e = etree.fromstring('''
-                <upstreamPoint xmlns="http://www.baramcfd.org/baram">
+                <upstreamPoint xmlns="http://www.mahilabs.com/flow">
                     <x>0</x>
                     <y>0</y>
                     <z>0</z>
@@ -105,7 +105,7 @@ def _version_2(root: etree.Element, path):
         if p.find('phaseInteractions', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "phaseInteractions" to {p}')
             e = etree.fromstring('''
-                <phaseInteractions xmlns="http://www.baramcfd.org/baram">
+                <phaseInteractions xmlns="http://www.mahilabs.com/flow">
                     <surfaceTensions><material1/><material2/><surfaceTension/></surfaceTensions>
                 </phaseInteractions>
             ''')
@@ -126,7 +126,7 @@ def _version_2(root: etree.Element, path):
         if p.find('wallAdhesions', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "wallAdhesions" to {p}')
             e = etree.fromstring('''
-                <wallAdhesions xmlns="http://www.baramcfd.org/baram">
+                <wallAdhesions xmlns="http://www.mahilabs.com/flow">
                     <model>none</model>
                     <limit>none</limit>
                 </wallAdhesions>
@@ -143,7 +143,7 @@ def _version_2(root: etree.Element, path):
         if p.find('multiphase', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "multiphase" to {p}')
             e = etree.fromstring('''
-                <multiphase xmlns="http://www.baramcfd.org/baram">
+                <multiphase xmlns="http://www.mahilabs.com/flow">
                     <maxIterationsPerTimeStep>2</maxIterationsPerTimeStep>
                     <numberOfCorrectors>1</numberOfCorrectors>
                     <useSemiImplicitMules>true</useSemiImplicitMules>
@@ -157,7 +157,7 @@ def _version_2(root: etree.Element, path):
         if p.find('volumeFraction', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "volumeFraction" to {p}')
             e = etree.fromstring('''
-                <volumeFraction xmlns="http://www.baramcfd.org/baram">
+                <volumeFraction xmlns="http://www.mahilabs.com/flow">
                     <absolute>0.001</absolute>
                     <relative>0.05</relative>
                 </volumeFraction>
@@ -180,7 +180,7 @@ def _version_2(root: etree.Element, path):
         for p in root.findall(f'regions/region', namespaces=_nsmap):
             logger.debug(f'    Adding "initialization" to {p}')
             e = etree.fromstring(f'''
-                    <initialization xmlns="http://www.baramcfd.org/baram">
+                    <initialization xmlns="http://www.mahilabs.com/flow">
                         <initialValues>
                             <velocity><x>{ux}</x><y>{uy}</y><z>{uz}</z></velocity>
                             <pressure>{pr}</pressure>
@@ -220,7 +220,7 @@ def _version_3(root: etree.Element, path):
     if (p := root.find('runCalculation', namespaces=_nsmap)) is not None:
         if p.find('batch', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "batch" to {p}')
-            e = etree.fromstring('<batch xmlns="http://www.baramcfd.org/baram"><parameters/></batch>')
+            e = etree.fromstring('<batch xmlns="http://www.mahilabs.com/flow"><parameters/></batch>')
             p.append(e)
 
     if (p := root.find('models/turbulenceModels/k-epsilon/realizable', namespaces=_nsmap)) is not None:
@@ -251,7 +251,7 @@ def _version_3(root: etree.Element, path):
                 values = e.text.split()
 
                 for i in range(len(values)):
-                    e = etree.fromstring(f'<surfaceTension xmlns="http://www.baramcfd.org/baram">'
+                    e = etree.fromstring(f'<surfaceTension xmlns="http://www.mahilabs.com/flow">'
                                          f' <mid>{mids1[i]}</mid><mid>{mids2[i]}</mid><value>{values[i]}</value>'
                                          f'</surfaceTension>')
                     p.append(e)
@@ -267,13 +267,13 @@ def _version_4(root: etree.Element, path):
             if p.find('pressure', namespaces=_nsmap) is None:
                 logger.debug(f'    Adding "pressure" to {p}')
                 e = etree.fromstring(
-                    '<pressure xmlns="http://www.baramcfd.org/baram">momentumWeightedReconstruct</pressure>')
+                    '<pressure xmlns="http://www.mahilabs.com/flow">momentumWeightedReconstruct</pressure>')
                 p.append(e)
 
         if pp.find('densityBasedSolverParameters', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "densityBasedSolverParameters" to {p}')
             e = etree.fromstring(
-                '<densityBasedSolverParameters xmlns="http://www.baramcfd.org/baram">'
+                '<densityBasedSolverParameters xmlns="http://www.mahilabs.com/flow">'
                 '   <formulation>implicit</formulation>'
                 '   <fluxType>roeFlux</fluxType>'
                 '   <entropyFixCoefficient>0.5</entropyFixCoefficient>'
@@ -287,13 +287,13 @@ def _version_4(root: etree.Element, path):
 
     for p in root.findall('regions/region/boundaryConditions', namespaces=_nsmap):
         for e in p.findall('boundaryCondition/subsonicInflow', namespaces=_nsmap):
-            e.tag = '{http://www.baramcfd.org/baram}subsonicInlet'
+            e.tag = '{http://www.mahilabs.com/flow}subsonicInlet'
 
     if (p := root.find('numericalConditions/convergenceCriteria', namespaces=_nsmap)) is not None:
         if p.find('density', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "density" to {p}')
             e = etree.fromstring(
-                '<density xmlns="http://www.baramcfd.org/baram">'
+                '<density xmlns="http://www.mahilabs.com/flow">'
                 '   <absolute>0.001</absolute><relative>0.05</relative>'
                 '</density>')
             p.insert(1, e)
@@ -309,7 +309,7 @@ def _version_4(root: etree.Element, path):
             p.remove(e)
 
             e = etree.fromstring(
-                '<flowDirection xmlns="http://www.baramcfd.org/baram">'
+                '<flowDirection xmlns="http://www.mahilabs.com/flow">'
                 '   <specificationMethod>direct</specificationMethod>'
                 f'  <dragDirection><x>{x}</x><y>{y}</y><z>{z}</z></dragDirection>'
                 '   <liftDirection><x>0</x><y>1</y><z>0</z></liftDirection>'
@@ -333,7 +333,7 @@ def _version_4(root: etree.Element, path):
             p.remove(e)
 
             e = etree.fromstring(
-                '<forceDirection xmlns="http://www.baramcfd.org/baram">'
+                '<forceDirection xmlns="http://www.mahilabs.com/flow">'
                 '   <specificationMethod>direct</specificationMethod>'
                 f'  <dragDirection><x>{dragX}</x><y>{dragY}</y><z>{dragZ}</z></dragDirection>'
                 f'  <liftDirection><x>{liftX}</x><y>{liftY}</y><z>{liftZ}</z></liftDirection>'
@@ -351,7 +351,7 @@ def _version_5(root: etree.Element, path):
         if p.find('des', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "des" to {p}')
             e = etree.fromstring(
-                '<des xmlns="http://www.baramcfd.org/baram">'
+                '<des xmlns="http://www.mahilabs.com/flow">'
                 '   <RANSModel>spalartAllmaras</RANSModel>'
                 '   <spalartAllmarasOptions>'
                 '       <lowReDamping>true</lowReDamping>'
@@ -373,7 +373,7 @@ def _version_5(root: etree.Element, path):
         if p.find('les', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "les" to {p}')
             e = etree.fromstring(
-                '<les xmlns="http://www.baramcfd.org/baram">'
+                '<les xmlns="http://www.mahilabs.com/flow">'
                 '   <subgridScaleModel>Smagorinsky</subgridScaleModel>'
                 '   <lengthScaleModel>cubeRootVol</lengthScaleModel>'
                 '   <modelConstants><k>0.094</k><e>1.048</e><w>0.325</w></modelConstants>'
@@ -385,7 +385,7 @@ def _version_5(root: etree.Element, path):
             logger.debug(f'    Adding "les" to {p}')
 
             e = etree.fromstring(
-                '<les xmlns="http://www.baramcfd.org/baram">'
+                '<les xmlns="http://www.mahilabs.com/flow">'
                 '   <specification>subgridScaleK</specification>'
                 '   <subgridKineticEnergy>1</subgridKineticEnergy>'
                 '   <subgridTurbulentIntensity>1</subgridTurbulentIntensity>'
@@ -403,7 +403,7 @@ def _version_5(root: etree.Element, path):
             logger.debug(f'    Adding "userDefinedScalars" to {p}')
 
             e = etree.fromstring(
-                '<userDefinedScalars xmlns="http://www.baramcfd.org/baram">'
+                '<userDefinedScalars xmlns="http://www.mahilabs.com/flow">'
                 '   <scalar scalarID="0">'
                 '       <fieldName/>'
                 '       <region/>'
@@ -487,7 +487,7 @@ def _version_5(root: etree.Element, path):
             logger.debug(f'    Adding "scalar" to {p}')
 
             e = etree.fromstring(
-                '<scalar xmlns="http://www.baramcfd.org/baram">'
+                '<scalar xmlns="http://www.mahilabs.com/flow">'
                 '   <absolute>0.001</absolute><relative>0.05</relative>'
                 '</scalar>')
             p.append(e)
@@ -525,7 +525,7 @@ def _version_6(root: etree.Element, path):
                                   else 'false')
 
             e = etree.fromstring(
-                '<equations xmlns="http://www.baramcfd.org/baram">'
+                '<equations xmlns="http://www.mahilabs.com/flow">'
                 '   <flow>true</flow>'
                 '   <energy disabled="false">'
                 f'      <includeViscousDissipationTerms>{includeEnergyTerms}</includeViscousDissipationTerms>'
@@ -556,7 +556,7 @@ def _version_6(root: etree.Element, path):
                 if density.find('pengRobinsonParameters', namespaces=_nsmap) is None:
                     logger.debug(f'    Adding "pengRobinsonParameters" to {p}')
 
-                    e = etree.fromstring('<pengRobinsonParameters xmlns="http://www.baramcfd.org/baram">'
+                    e = etree.fromstring('<pengRobinsonParameters xmlns="http://www.mahilabs.com/flow">'
                                          f' <criticalTemperature>{properties["criticalTemperature"]}</criticalTemperature>'
                                          f' <criticalPressure>{properties["criticalPressure"]}</criticalPressure>'
                                          f' <criticalSpecificVolume>'
@@ -627,7 +627,7 @@ def _version_6(root: etree.Element, path):
             logger.debug(f'    Adding "species" to {p}')
 
             e = etree.fromstring(
-                '<species xmlns="http://www.baramcfd.org/baram">'
+                '<species xmlns="http://www.mahilabs.com/flow">'
                 '   <absolute>0.001</absolute><relative>0.05</relative>'
                 '</species>')
             p.append(e)
@@ -657,7 +657,7 @@ def _version_7(root: etree.Element, path):
                 logger.debug(f'    Adding "cross" to {p}')
 
                 e = etree.fromstring(
-                    '<cross xmlns="http://www.baramcfd.org/baram">'
+                    '<cross xmlns="http://www.mahilabs.com/flow">'
                     '   <zeroShearViscosity>1e-01</zeroShearViscosity>'
                     '   <infiniteShearViscosity>1.5e-05</infiniteShearViscosity>'
                     '   <naturalTime>1</naturalTime>'
@@ -669,7 +669,7 @@ def _version_7(root: etree.Element, path):
                 logger.debug(f'    Adding "herschelBulkley" to {p}')
 
                 e = etree.fromstring(
-                    '<herschelBulkley xmlns="http://www.baramcfd.org/baram">'
+                    '<herschelBulkley xmlns="http://www.mahilabs.com/flow">'
                     '   <zeroShearViscosity>1.5e-04</zeroShearViscosity>'
                     '   <yieldStressThreshold>1.75e-05</yieldStressThreshold>'
                     '   <consistencyIndex>8.9721e-3</consistencyIndex>'
@@ -681,7 +681,7 @@ def _version_7(root: etree.Element, path):
                 logger.debug(f'    Adding "carreau" to {p}')
 
                 e = etree.fromstring(
-                    '<carreau xmlns="http://www.baramcfd.org/baram">'
+                    '<carreau xmlns="http://www.mahilabs.com/flow">'
                     '   <zeroShearViscosity>1e-01</zeroShearViscosity>'
                     '   <infiniteShearViscosity>0</infiniteShearViscosity>'
                     '   <relaxationTime>0.0084033613</relaxationTime>'
@@ -694,7 +694,7 @@ def _version_7(root: etree.Element, path):
                 logger.debug(f'    Adding "nonNewtonianPowerLaw" to {p}')
 
                 e = etree.fromstring(
-                    '<nonNewtonianPowerLaw xmlns="http://www.baramcfd.org/baram">'
+                    '<nonNewtonianPowerLaw xmlns="http://www.mahilabs.com/flow">'
                     '   <maximumViscosity>1e-03</maximumViscosity>'
                     '   <minimumViscosity>1e-06</minimumViscosity>'
                     '   <consistencyIndex>8.42</consistencyIndex>'
@@ -714,7 +714,7 @@ def _version_7(root: etree.Element, path):
     for p in root.findall('regions/region/phaseInteractions', namespaces=_nsmap):
         if p.find('massTransfers', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "massTransfers" to {p}')
-            e = etree.fromstring('<massTransfers xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<massTransfers xmlns="http://www.mahilabs.com/flow">'
                                  '  <massTransfer>'
                                  '      <from>0</from>'
                                  '      <to>0</to>'
@@ -754,7 +754,7 @@ def _version_7(root: etree.Element, path):
     for p in root.findall('regions/region/boundaryConditions/boundaryCondition/wall/temperature', namespaces=_nsmap):
         if p.find('wallLayers', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "wallLayers" to {p}')
-            e = etree.fromstring('<wallLayers disabled="true" xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<wallLayers disabled="true" xmlns="http://www.mahilabs.com/flow">'
                                  '  <thicknessLayers>0.001</thicknessLayers>'
                                  '  <thermalConductivityLayers>10</thermalConductivityLayers>'
                                  '</wallLayers>')
@@ -789,7 +789,7 @@ def _version_8(root: etree.Element, path):
                 if s := sqrt(float(x) ** 2 + float(y) ** 2 + float(z) ** 2):
                     speed = '{:.6g}'.format(s)
 
-            e = etree.fromstring('<flowDirection xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<flowDirection xmlns="http://www.mahilabs.com/flow">'
                                  '  <specificationMethod>direct</specificationMethod>'
                                  f' <flowDirection><x>{x}</x><y>{y}</y><z>{z}</z></flowDirection>'
                                  '  <dragDirection><x>1</x><y>0</y><z>0</z></dragDirection>'
@@ -817,14 +817,14 @@ def _version_8(root: etree.Element, path):
                 z = e.find('z', namespaces=_nsmap).text
 
             e = etree.fromstring(
-                f'<flowDirection xmlns="http://www.baramcfd.org/baram"><x>{x}</x><y>{y}</y><z>{z}</z></flowDirection>')
+                f'<flowDirection xmlns="http://www.mahilabs.com/flow"><x>{x}</x><y>{y}</y><z>{z}</z></flowDirection>')
             p.insert(1, e)
 
     if (p := root.find('numericalConditions/advanced', namespaces=_nsmap)) is not None:
         if p.find('collateralFields', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "collateralFields" to {p}')
 
-            e = etree.fromstring('<collateralFields xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<collateralFields xmlns="http://www.mahilabs.com/flow">'
                                  '  <age>false</age>'
                                  '  <heatTransferCoefficient>false</heatTransferCoefficient>'
                                  '  <machNumber>false</machNumber>'
@@ -870,7 +870,7 @@ def _version_9(root: etree.Element, path):
 
             p.remove(e)
 
-            e = etree.fromstring('<wallMotion xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<wallMotion xmlns="http://www.mahilabs.com/flow">'
                                  f' <type>{wallMotion}</type>'
                                  f' <stationaryWall><atmosphericWall>{atmospheric}</atmosphericWall></stationaryWall>'
                                  f' <movingWall><motion>{movingMotion}</motion></movingWall>'
@@ -878,10 +878,10 @@ def _version_9(root: etree.Element, path):
             p.insert(0, e)
 
             e = etree.fromstring(
-                f'<shearCondition xmlns="http://www.baramcfd.org/baram">{shearCondition}</shearCondition>')
+                f'<shearCondition xmlns="http://www.mahilabs.com/flow">{shearCondition}</shearCondition>')
             p.insert(1, e)
 
-            e = etree.fromstring('<wallRoughness xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<wallRoughness xmlns="http://www.mahilabs.com/flow">'
                                  '  <height>0</height><constant>0.5</constant>'
                                  '</wallRoughness>')
             p.insert(2, e)
@@ -940,7 +940,7 @@ def _version_10(root: etree.Element, path):
         if p.find('janaf', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "janaf" to {p}')
 
-            e = etree.fromstring('<janaf xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<janaf xmlns="http://www.mahilabs.com/flow">'
                                  f' <lowTemperature>200</lowTemperature>'
                                  f' <commonTemperature>1000</commonTemperature>'
                                  f' <highTemperature>6000</highTemperature>'
@@ -956,7 +956,7 @@ def _version_10(root: etree.Element, path):
         if phase == 'gas' and density.find('boussinesq', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "boussinesq" to {p}')
 
-            e = etree.fromstring('<boussinesq xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<boussinesq xmlns="http://www.mahilabs.com/flow">'
                                  f' <rho0>1</rho0>'
                                  f' <T0>300</T0>'
                                  f' <beta>3e-03</beta>'
@@ -966,7 +966,7 @@ def _version_10(root: etree.Element, path):
         if phase == 'liquid' and density.find('perfectFluid', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "perfectFluid" to {p}')
 
-            e = etree.fromstring('<perfectFluid xmlns="http://www.baramcfd.org/baram">'
+            e = etree.fromstring('<perfectFluid xmlns="http://www.mahilabs.com/flow">'
                                  f' <rho0>998</rho0>'
                                  f' <T>288</T>'
                                  f' <beta>4.609e-10</beta>'
@@ -991,7 +991,7 @@ def _version_10(root: etree.Element, path):
         if p.find('thermoCoupledWall', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "thermoCoupledWall" to {p}')
             e = etree.fromstring('''
-                <thermoCoupledWall xmlns="http://www.baramcfd.org/baram">
+                <thermoCoupledWall xmlns="http://www.mahilabs.com/flow">
                     <temperature>
                         <wallLayers disabled="true">
                             <thicknessLayers>0.001</thicknessLayers>
@@ -1005,7 +1005,7 @@ def _version_10(root: etree.Element, path):
         if p.find('flowRateOutlet', namespaces=_nsmap) is None:
             logger.debug(f'    Adding "flowRateOutlet" to {p}')
             e = etree.fromstring('''
-                <flowRateOutlet xmlns="http://www.baramcfd.org/baram">
+                <flowRateOutlet xmlns="http://www.mahilabs.com/flow">
                     <flowRate>
                         <specification>massFlowRate</specification>
                         <volumeFlowRate>1</volumeFlowRate>
@@ -1040,7 +1040,7 @@ def _version_11(root: etree.Element, path):
             p.remove(e)
 
             e = etree.fromstring(f'''
-                <flowDirection xmlns="http://www.baramcfd.org/baram">
+                <flowDirection xmlns="http://www.mahilabs.com/flow">
                     <specMethod>direct</specMethod>
                     <value>
                         <x>{x}</x>
@@ -1054,7 +1054,7 @@ def _version_11(root: etree.Element, path):
 
         if p.find('pasquillStability', namespaces=_nsmap) is None:
             e = etree.fromstring('''
-                <pasquillStability xmlns="http://www.baramcfd.org/baram" disabled="true">
+                <pasquillStability xmlns="http://www.mahilabs.com/flow" disabled="true">
                     <stabilityClass>D</stabilityClass>
                     <latitude>37</latitude>
                     <surfaceHeatFlux>0</surfaceHeatFlux>
@@ -1119,7 +1119,7 @@ def _version_11(root: etree.Element, path):
             logger.debug(f'    Adding "DPMModels" to {p}')
 
             e = etree.fromstring('''
-                <DPMModels xmlns="http://www.baramcfd.org/baram">
+                <DPMModels xmlns="http://www.mahilabs.com/flow">
                     <properties>
                         <particleType>none</particleType>
                         <inert>
@@ -1316,7 +1316,7 @@ def _version_12(root: etree.Element, path):
             table = getFileData(path, old.text)
             if table is not None:
                 e = etree.fromstring(f'''
-                    <spatialDistribution xmlns="http://www.baramcfd.org/baram">
+                    <spatialDistribution xmlns="http://www.mahilabs.com/flow">
                         <x>{" ".join(table[0])}</x>
                         <y>{" ".join(table[1])}</y>
                         <z>{" ".join(table[2])}</z>
@@ -1327,7 +1327,7 @@ def _version_12(root: etree.Element, path):
                 ''')
             else:
                 e = etree.fromstring('''
-                    <spatialDistribution xmlns="http://www.baramcfd.org/baram">
+                    <spatialDistribution xmlns="http://www.mahilabs.com/flow">
                         <x>0</x>
                         <y>0</y>
                         <z>0</z>
@@ -1343,7 +1343,7 @@ def _version_12(root: etree.Element, path):
             t.remove(t.find('spatialDistribution', namespaces=_nsmap))
 
             e = etree.fromstring('''
-                <localCylindrical xmlns="http://www.baramcfd.org/baram">
+                <localCylindrical xmlns="http://www.mahilabs.com/flow">
                     <profile>constant</profile>
                     <constant>
                         <axialVelocity>0</axialVelocity>
@@ -1385,7 +1385,7 @@ def _version_12(root: etree.Element, path):
             table = getFileData(path, old.text)
             if table is not None:
                 e = etree.fromstring(f'''
-                    <spatialDistribution xmlns="http://www.baramcfd.org/baram">
+                    <spatialDistribution xmlns="http://www.mahilabs.com/flow">
                         <x>{" ".join(table[0])}</x>
                         <y>{" ".join(table[1])}</y>
                         <z>{" ".join(table[2])}</z>
@@ -1394,7 +1394,7 @@ def _version_12(root: etree.Element, path):
                 ''')
             else:
                 e = etree.fromstring('''
-                    <spatialDistribution xmlns="http://www.baramcfd.org/baram">
+                    <spatialDistribution xmlns="http://www.mahilabs.com/flow">
                         <x>0</x>
                         <y>0</y>
                         <z>0</z>
@@ -1582,7 +1582,30 @@ _fTable = [
 currentVersion = int(etree.parse(resource.file('configurations/mahi.cfg.xsd')).getroot().get('version'))
 
 
+def rebrandNamespace(root: etree.Element) -> etree.Element:
+    """Rewrite the legacy namespace on a case written before the rebrand.
+
+    The namespace is the identity of the case format, so rebranding it means
+    every existing case has to be converted when it is opened. Retagging the
+    elements one by one leaves the old ``xmlns`` declaration behind, producing a
+    document with two namespaces; rewriting the serialised text and reparsing
+    gives a clean document. Version numbering restarts at 1 so the converters
+    then run against the new namespace.
+    """
+    legacy = root.nsmap.get(root.prefix) or root.nsmap.get(None)
+    if legacy not in legacyNamespaces:
+        return root
+
+    logger.debug(f'Converting namespace {legacy} -> {ns}')
+    xml = etree.tostring(root, encoding='unicode')
+    converted = etree.fromstring(xml.replace(legacy, ns).encode('utf-8'))
+    converted.set('version', '1')
+    return converted
+
+
 def migrate(root: etree.Element, path):
+    root = rebrandNamespace(root)
+
     version = int(root.get('version'))
     logger.debug(f'Migrating from v{version} to v{currentVersion}')
 
@@ -1596,3 +1619,5 @@ def migrate(root: etree.Element, path):
         for i in range(version, currentVersion):
             if i < len(_fTable):
                 _fTable[i](root, path)
+
+    return root

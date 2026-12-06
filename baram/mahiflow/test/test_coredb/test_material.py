@@ -1,167 +1,92 @@
+"""Material list management.
+
+Materials used to be added with ``db.addMaterial(name)``. They are now created
+through MaterialService, which copies a definition out of the shared materials
+database (air, nitrogen, oxygen, aluminium, ...) into the case. These tests use
+that path, and initialise the materials database the same way the application
+does — without AppSettings.setup() it is empty and every lookup fails.
+"""
+
 import unittest
-import pprint
 
 from mahiflow.coredb import coredb
+from mahiflow.coredb.app_settings import AppSettings
+from mahiflow.coredb.material_db import MaterialDB
+from mahiflow.services.material.material_service import MaterialService
 
 
 class TestMaterial(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Materials, not the case configuration, but it is a process-wide
+        # database that the case-level code reads from.
+        AppSettings.setup('mahiflow-test')
+
     def setUp(self):
         self.db = coredb.createDB()
-        self.pp = pprint.PrettyPrinter(indent=4)
 
     def tearDown(self) -> None:
         coredb.destroy()
 
-    def testMaterialDB(self):
-        materials = self.db.getMaterialsFromDB()
-        self.assertIn(('air', None, 'gas'), materials)
-        self.assertIn(('nitrogen', 'N2', 'gas'), materials)
-        self.assertIn(('oxygen', 'O2', 'gas'), materials)
-        self.assertIn(('aluminum', 'Al', 'solid'), materials)
-
-    def testGetMaterialsDefaultValue(self):
-        materials = self.db.getMaterials()
-        self.assertIn((1, 'air', None, 'gas'), materials)
+    def testDefaultMaterial(self):
+        materials = MaterialDB.getMaterials()
         self.assertEqual(1, len(materials))
+        self.assertEqual('air', materials[0][1])
 
-    def testAddValidMaterial(self):
-        nitrogenId = self.db.addMaterial('nitrogen')
-        oxygenId   = self.db.addMaterial('oxygen')
-        aluminumId = self.db.addMaterial('aluminum')
-        materials = self.db.getMaterials()
+    def testMaterialsDatabaseHasTheCommonFluids(self):
+        from mahiflow.base.material.database import materialsBase
+
+        # A material that exists for several phases is stored once per phase
+        # under '<name><Phase>' — water is waterLiquid and waterVapor.
+        names = materialsBase.getMaterials()
+        for name in ('air', 'nitrogen', 'oxygen', 'aluminum',
+                     'waterLiquid', 'waterVapor'):
+            self.assertIn(name, names)
+
+        self.assertEqual('liquid', materialsBase.getMaterial('waterLiquid')['phase'].value)
+
+    def testAddMaterials(self):
+        mids = MaterialService.addNonMixtures(['nitrogen', 'oxygen', 'aluminum'])
+        self.assertEqual(3, len(mids))
+
+        materials = MaterialDB.getMaterials()
         self.assertEqual(4, len(materials))
-        self.assertIn((nitrogenId, 'nitrogen', 'N2', 'gas'), materials)
-        self.assertIn((oxygenId, 'oxygen', 'O2', 'gas'), materials)
-        self.assertIn((aluminumId, 'aluminum', 'Al', 'solid'), materials)
+        self.assertIn(('nitrogen', 'nonmixture', 'gas'),
+                      [(m[1], m[2], m[3]) for m in materials])
+        self.assertIn(('aluminum', 'nonmixture', 'solid'),
+                      [(m[1], m[2], m[3]) for m in materials])
 
-    def testAddInvalidMaterial(self):
-        with self.assertRaises(LookupError) as context:
-            self.db.addMaterial('airNone')
+    def testUnknownMaterialIsRejected(self):
+        with self.assertRaises(KeyError):
+            MaterialService.addNonMixtures(['thisMaterialDoesNotExist'])
 
-    def testAddDuplicateMaterial(self):
-        self.db.addMaterial('nitrogen')
-        with self.assertRaises(FileExistsError) as context:
-            self.db.addMaterial('nitrogen')
+    def testAddedMaterialGetsTheNextFreeId(self):
+        self.assertEqual(['2'], MaterialService.addNonMixtures(['nitrogen']))
 
-    def testRemoveMaterial(self):
-        self.db.addMaterial('nitrogen')
-        self.db.addMaterial('oxygen')
-        self.db.removeMaterial('nitrogen')
-        materials = self.db.getMaterials()
-        self.assertEqual(2, len(materials))
-        self.db.removeMaterial('oxygen')
-        materials = self.db.getMaterials()
-        self.assertEqual(1, len(materials))
+    def testMaterialPropertiesComeFromTheDatabase(self):
+        MaterialService.addNonMixtures(['nitrogen'])
+        materials = MaterialDB.getMaterials()
+        mid = next(m[0] for m in materials if m[1] == 'nitrogen')
 
-    def testMaterialIdReuse(self):
-        self.db.addMaterial('nitrogen')
-        self.db.addMaterial('oxygen')
+        xpath = MaterialDB.getXPath(mid)
+        # Nitrogen's molar mass, as defined in resources/materials.yaml.
+        self.assertAlmostEqual(28.0134,
+                               float(self.db.getValue(xpath + '/molecularWeight')),
+                               places=3)
 
-        materials = self.db.getMaterials()
-        mid = 0
-        for m in materials:
-            if m[1] == 'nitrogen':
-                mid = m[0]
-                break
+    def testMaterialRemoval(self):
+        MaterialService.addNonMixtures(['nitrogen'])
+        materials = MaterialDB.getMaterials()
+        mid = next(m[0] for m in materials if m[1] == 'nitrogen')
 
-        self.db.removeMaterial('nitrogen')
-        self.db.addMaterial('hydrogen')
+        MaterialDB.removeMaterial(self.db, mid)
 
-        materials = self.db.getMaterials()
-        for m in materials:
-            if m[1] == 'hydrogen':
-                self.assertEqual(mid, m[0])
-                break
-        else:
-            self.assertTrue(False)
+        self.assertEqual(1, len(MaterialDB.getMaterials()))
 
-    def testMaterialGetBulk(self):
-        expected = {
-            'material': [
-                {
-                    '@mid': '1',
-                    'absorptionCoefficient': '0.0',
-                    'density': {
-                        'constant': '1.225',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'molecularWeight': '28.966',
-                    'name': 'air',
-                    'phase': 'gas',
-                    'specificHeat': {
-                        'constant': '1006.0',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'thermalConductivity': {
-                        'constant': '0.0245',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'viscosity': {
-                        'constant': '1.79e-05',
-                        'polynomial': '',
-                        'specification': 'constant',
-                        'sutherland': {
-                            'coefficient': '1.46e-06',
-                            'temperature': '110.4'
-                        }
-                    }
-                },
-                {
-                    '@mid': '2',
-                    'absorptionCoefficient': '0.0',
-                    'chemicalFormula': 'H2',
-                    'density': {
-                        'constant': '0.085',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'molecularWeight': '2.01588',
-                    'name': 'hydrogen',
-                    'phase': 'gas',
-                    'specificHeat': {
-                        'constant': '14268.0',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'thermalConductivity': {
-                        'constant': '0.181',
-                        'polynomial': '',
-                        'specification': 'constant'
-                    },
-                    'viscosity': {
-                        'constant': '8.69e-06',
-                        'polynomial': '',
-                        'specification': 'constant',
-                        'sutherland': {
-                            'coefficient': '6.9e-06',
-                            'temperature': '97.0'
-                        }
-                    }
-                }
-            ]
-        }
-
-        self.db.addMaterial('hydrogen')
-        data = self.db.getBulk('.//materials')
-        # self.pp.pprint(data)
-        self.assertDictEqual(expected, data)
-
-    def testMaterialSetBulk(self):
-        testName = 'myair'
-        data = self.db.getBulk('.//materials/material[name="air"]')
-        mid = data['@mid']
-        data['name'] = testName
-        with self.db:
-            self.db.setBulk(f'.//materials/material[@mid="{mid}"]', data)
-        name = self.db.getValue(f'.//materials/material[@mid="{mid}"]/name')
-
-        # data = self.db.getBulk(f'.//materials/material[@mid="{mid}"]')
-        # self.pp.pprint(data)
-
-        self.assertEqual(testName, name)
+    def testLastMaterialCannotBeRemoved(self):
+        mid = MaterialDB.getMaterials()[0][0]
+        with self.assertRaises(Exception):
+            MaterialDB.removeMaterial(self.db, mid)
 
 
 if __name__ == '__main__':

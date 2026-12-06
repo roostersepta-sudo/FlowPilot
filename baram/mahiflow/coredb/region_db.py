@@ -76,7 +76,7 @@ class RegionDB:
     def updateMaterials(cls, rname, primary: str, secondaries: list[str]):
         def addSurfaceTension(parent, mid1, mid2):
             if xml.getElement(parent, f'surfaceTension[mid="{mid1}"][mid="{mid2}"]') is None:
-                parent.append(xml.createElement(f'<surfaceTension xmlns="http://www.baramcfd.org/baram">'
+                parent.append(xml.createElement(f'<surfaceTension xmlns="http://www.mahilabs.com/flow">'
                                                 f'  <mid>{mid1}</mid><mid>{mid2}</mid><value>0</value>'
                                                 f'</surfaceTension>'))
 

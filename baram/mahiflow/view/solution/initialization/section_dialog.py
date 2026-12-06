@@ -215,14 +215,14 @@ class SectionDialog(ResizableDialog):
                     xml += f'<specie><mid>{specie}</mid><value>0</value></specie>'
 
                 speciesXML = f'''
-                    <mixture disabled="true" xmlns="http://www.baramcfd.org/baram">
+                    <mixture disabled="true" xmlns="http://www.mahilabs.com/flow">
                         <mid>{self._speciesWidget.mid()}</mid>{xml}
                     </mixture>'''
 
                 # Create an element with given name and default values
             writer.addElement(f'/regions/region[name="{self._rname}"]/initialization/advanced/sections',
                               f'''
-                                <section xmlns="http://www.baramcfd.org/baram">
+                                <section xmlns="http://www.mahilabs.com/flow">
                                     <name>{self._sectionName}</name>
                                     <type>hex</type>
                                     <point1><x>0</x><y>0</y><z>0</z></point1>

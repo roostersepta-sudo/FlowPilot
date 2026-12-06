@@ -1,6 +1,7 @@
 import unittest
 
 from mahiflow.coredb import coredb
+from mahiflow.coredb.libdb import DBError, ValueException
 
 
 class TestPositiveInteger(unittest.TestCase):
@@ -22,18 +23,21 @@ class TestPositiveInteger(unittest.TestCase):
 
     def test_zero(self):
         written = '0'
-        error = self.db.setValue(self.path, written)
-        self.assertEqual(coredb.Error.OUT_OF_RANGE, error)
+        with self.assertRaises(ValueException) as caught:
+            self.db.setValue(self.path, written)
+        self.assertEqual(caught.exception.args[0], DBError.OUT_OF_RANGE)
 
     def test_negativeValue(self):
         written = '-1'
-        error = self.db.setValue(self.path, written)
-        self.assertEqual(coredb.Error.OUT_OF_RANGE, error)
+        with self.assertRaises(ValueException) as caught:
+            self.db.setValue(self.path, written)
+        self.assertEqual(caught.exception.args[0], DBError.OUT_OF_RANGE)
 
     def test_malformedString(self):
         written = '10E'
-        error = self.db.setValue(self.path, written)
-        self.assertEqual(coredb.Error.INTEGER_ONLY, error)
+        with self.assertRaises(ValueException) as caught:
+            self.db.setValue(self.path, written)
+        self.assertEqual(caught.exception.args[0], DBError.INTEGER_ONLY)
 
     def tearDown(self) -> None:
         coredb.destroy()
