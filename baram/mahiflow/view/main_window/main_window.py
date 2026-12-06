@@ -77,6 +77,7 @@ from mahiflow.view.solution.run.pod_rom_page import PODROMPage
 from mahiflow.view.results.graphics.graphic_dock import GraphicDock
 from mahiflow.view.results.graphics.graphics_page import GraphicsPage
 from mahiflow.view.results.reports.reports_page import ReportsPage
+from mahiflow.view.results.ml.ml_prediction_page import MLPredictionPage
 from mahiflow.view.results.scaffolds.scaffolds_page import ScaffoldsPage
 from .content_view import ContentView
 from .dock_view import DockView
@@ -176,6 +177,7 @@ class MainWindow(QMainWindow, expert_mode.IExpertModeObserver):
             MenuItem.MENU_SOLUTION_RUN.value: MenuPage(ProcessInformationPage),
             MenuItem.MENU_SOLUTION_PODROM.value: MenuPage(lambda parent: PODROMPage(parent, self._navigatorView)),
 
+            MenuItem.MENU_RESULTS_ML.value: MenuPage(MLPredictionPage),
             MenuItem.MENU_RESULTS_SCAFFOLDS.value: MenuPage(ScaffoldsPage),
             MenuItem.MENU_RESULTS_GRAPHICS.value: MenuPage(GraphicsPage),
             MenuItem.MENU_RESULTS_REPORTS.value: MenuPage(ReportsPage),

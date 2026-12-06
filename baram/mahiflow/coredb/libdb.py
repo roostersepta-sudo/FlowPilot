@@ -10,6 +10,10 @@ from lxml import etree
 from lxml.builder import ElementMaker
 
 
+# The case-file XML namespace. Deliberately NOT rebranded: it is the identity
+# of the configuration.h5 format, not a product name. Every case written by
+# this application inherits it, so changing it would invalidate existing cases
+# against the schema. Branding lives in app_properties.py instead.
 ns = 'http://www.baramcfd.org/baram'
 nsmap = {'': ns}
 

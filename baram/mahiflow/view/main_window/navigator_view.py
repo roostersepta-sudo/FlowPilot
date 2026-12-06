@@ -33,6 +33,7 @@ class MenuItem(Enum):
     MENU_SOLUTION_PODROM = auto()
 
     # Results
+    MENU_RESULTS_ML = auto()
     MENU_RESULTS_SCAFFOLDS = auto()
     MENU_RESULTS_GRAPHICS = auto()
     MENU_RESULTS_REPORTS = auto()
@@ -69,6 +70,7 @@ class NavigatorView(QObject):
             MenuItem.MENU_SOLUTION_PODROM.value: lambda: self.tr('Reduced Order Model'),
 
             # Results
+            MenuItem.MENU_RESULTS_ML.value: lambda: self.tr('ML Predictions'),
             MenuItem.MENU_RESULTS_SCAFFOLDS.value: lambda: self.tr('Scaffolds'),
             MenuItem.MENU_RESULTS_GRAPHICS.value: lambda: self.tr('Graphics'),
             MenuItem.MENU_RESULTS_REPORTS.value: lambda: self.tr('Reports'),
@@ -94,6 +96,7 @@ class NavigatorView(QObject):
         self._addMenu(MenuItem.MENU_SOLUTION_PODROM, solutionMenu)
 
         resultsMenu = self._addTopMenu(MenuItem.MENU_RESULTS)
+        self._addMenu(MenuItem.MENU_RESULTS_ML, resultsMenu)
         self._addMenu(MenuItem.MENU_RESULTS_SCAFFOLDS, resultsMenu)
         self._addMenu(MenuItem.MENU_RESULTS_GRAPHICS, resultsMenu)
         self._addMenu(MenuItem.MENU_RESULTS_REPORTS, resultsMenu)
