@@ -233,6 +233,13 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      # The verifier reads the modules out of the frozen executable, and the
+      # nested PYZ it has to open is only readable with PyInstaller's archive
+      # reader. Without this install every pure-Python package looks missing and
+      # a perfectly good artifact is rejected.
+      - name: Install PyInstaller for the verifier
+        run: pip install pyinstaller
+
       - name: Verify what is about to be published
         run: |
           set -uo pipefail
