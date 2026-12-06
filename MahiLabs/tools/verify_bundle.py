@@ -95,37 +95,33 @@ def _names_in_tar(path: Path) -> set:
         return {Path(n.rstrip('/')).name.lower() for n in archive.getnames()}
 
 
-def _archive_toc(tree: Path) -> dict:
-    """The table of contents of PyInstaller's embedded archive, or {}.
-
-    Prefers PyInstaller's own reader: the TOC is a binary struct with padded,
-    variable-length names, and a hand-rolled parser gets the offsets wrong. The
-    fallback mirrors that reader for environments without PyInstaller installed.
-    """
-    # No size filter: an arbitrary threshold skips small archives, and the
-    # magic-byte check below is what actually identifies a CArchive.
-    candidates = [p for p in list(tree.glob('*')) + list(tree.glob('*/*'))
-                  if p.is_file()]
-
+def _modules_in_zlib_archive(path: Path, offset: int = None) -> set:
+    """Module names inside a ZlibArchive (a .pyz file, standalone or embedded)."""
     try:
-        from PyInstaller.archive.readers import CArchiveReader
+        from PyInstaller.archive.readers import ZlibArchiveReader
     except ImportError:
-        CArchiveReader = None
+        return set()
+    try:
+        reader = ZlibArchiveReader(str(path), start_offset=offset)
+    except Exception:
+        return set()
+    return {str(name).split('.')[0].lower() for name in reader.toc}
 
-    for candidate in candidates:
+
+def _raw_carchive_names(tree: Path) -> set:
+    """Entry names from a CArchive TOC, without PyInstaller installed.
+
+    This is only a fallback: PyInstaller 6 keeps Python modules inside a nested
+    PYZ archive, so the CArchive TOC holds the PYZ entry and data files, not the
+    application's modules.
+    """
+    names = set()
+    for candidate in [p for p in list(tree.glob('*')) + list(tree.glob('*/*'))
+                      if p.is_file()]:
         try:
             data = candidate.read_bytes()
         except OSError:
             continue
-        if ARCHIVE_MAGIC not in data:
-            continue
-
-        if CArchiveReader is not None:
-            try:
-                return CArchiveReader(str(candidate)).toc
-            except Exception:
-                continue
-
         cookie_length = struct.calcsize(COOKIE_FORMAT)
         position = data.rfind(ARCHIVE_MAGIC)
         if position < 0 or position + cookie_length > len(data):
@@ -139,35 +135,61 @@ def _archive_toc(tree: Path) -> dict:
         if not libname:
             continue
 
-        start = position + cookie_length - archive_length
-        blob = data[start + toc_offset:start + toc_offset + toc_length]
-
-        toc = {}
-        entry_length_size = struct.calcsize(TOC_ENTRY_FORMAT)
+        begin = position + cookie_length - archive_length
+        blob = data[begin + toc_offset:begin + toc_offset + toc_length]
         cursor = 0
-        while cursor + entry_length_size <= len(blob):
-            (entry_length, offset, length, _ulen, _cflag,
-             typecode) = struct.unpack(
-                TOC_ENTRY_FORMAT, blob[cursor:cursor + entry_length_size])
+        entry_size = struct.calcsize(TOC_ENTRY_FORMAT)
+        while cursor + entry_size <= len(blob):
+            (entry_length, _offset, _length, _ulen, _cflag,
+             _typecode) = struct.unpack(
+                TOC_ENTRY_FORMAT, blob[cursor:cursor + entry_size])
             if entry_length <= 0:
                 break
-            raw = blob[cursor + entry_length_size:cursor + entry_length]
+            raw = blob[cursor + entry_size:cursor + entry_length]
             name = raw.split(b'\0', 1)[0].decode('utf-8', 'ignore')
             if name:
-                toc[name] = (offset, length, typecode.decode('latin-1'))
+                names.add(name)
             cursor += entry_length
-        if toc:
-            return toc
-
-    return {}
+    return names
 
 
 def _module_names_in_archive(tree: Path) -> set:
-    """Top-level module and package names reachable from the embedded archive."""
+    """Every top-level module and package name inside the frozen application.
+
+    PyInstaller 6 stores pure-Python modules in a nested ``PYZ-00.pyz`` inside
+    the executable's CArchive. Reading only the CArchive TOC — or worse, looking
+    for package directories — reports every pure-Python package as missing,
+    which is what two earlier versions of this check did.
+    """
     found = set()
-    for name in _archive_toc(tree):
-        found.add(name.split('.')[0].split('/')[0].lower())
-    return found
+
+    # A standalone .pyz, as some layouts produce.
+    for pyz in tree.rglob('*.pyz'):
+        found |= _modules_in_zlib_archive(pyz)
+
+    # The PYZ embedded in the executable's CArchive.
+    try:
+        from PyInstaller.archive.readers import CArchiveReader
+    except ImportError:
+        CArchiveReader = None
+
+    if CArchiveReader is not None:
+        for candidate in [p for p in list(tree.glob('*')) + list(tree.glob('*/*'))
+                          if p.is_file()]:
+            try:
+                toc = CArchiveReader(str(candidate)).toc
+            except Exception:
+                continue
+            for name, entry in toc.items():
+                if str(name).lower().endswith('.pyz') and entry:
+                    found |= _modules_in_zlib_archive(candidate, entry[0])
+
+    if found:
+        return found
+
+    # Fallback, and correct for the layouts that keep modules in the CArchive.
+    return {name.split('/')[0].split('.')[0].lower()
+            for name in _raw_carchive_names(tree)}
 
 
 def verify(dist: Path, platform: str) -> int:
