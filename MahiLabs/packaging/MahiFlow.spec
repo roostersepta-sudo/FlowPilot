@@ -31,6 +31,9 @@ PNG_ICON = ROOT / 'resources' / 'mahiflow_256.png'
 # that PyInstaller's static analysis cannot follow, because the import happens
 # through the generated files themselves. Collect the whole package trees.
 hiddenimports = []
+# Imported by name from generated *_ui.py modules and from main, so static
+# analysis misses it. Without it the app starts with no icons or styles.
+hiddenimports += ['resource_rc']
 # mahimesh is deliberately absent: it ships as its own installer, and no
 # module in mahiflow imports it. Collecting it added 127 modules to the
 # bundle and nothing else.

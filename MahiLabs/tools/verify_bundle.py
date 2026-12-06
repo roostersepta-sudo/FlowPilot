@@ -30,6 +30,7 @@ import re
 import struct
 import sys
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -214,12 +215,38 @@ def verify(dist: Path, platform: str) -> int:
         names = _names_in(dist)
         archive_names = _module_names_in_archive(dist)
         subject = str(dist)
-    elif is_zip:
-        names = _names_in_zip(dist)
-        subject = f'{dist.name} (zip archive)'
-    elif is_tar:
-        names = _names_in_tar(dist)
-        subject = f'{dist.name} (tar archive)'
+    elif is_zip or is_tar:
+        # An archive cannot be judged by its file list alone: the modules live
+        # inside an executable inside the archive. Extract it and run the same
+        # checks as for a directory, otherwise every pure-Python package looks
+        # missing and a correct release artifact is rejected.
+        with tempfile.TemporaryDirectory() as staging:
+            staged = Path(staging)
+            if is_zip:
+                with zipfile.ZipFile(dist) as archive:
+                    archive.extractall(staged)
+                subject = f'{dist.name} (zip archive)'
+            else:
+                with tarfile.open(dist) as archive:
+                    archive.extractall(staged)
+                subject = f'{dist.name} (tar archive)'
+
+            # Find the extracted application tree: the directory holding the
+            # executable, whatever the archive's top-level folder is called.
+            app_dirs = [p for p in staged.rglob('*')
+                        if p.is_dir() and (p / 'mahiflow').exists()
+                        or p.is_dir() and (p / 'mahimesh').exists()]
+            if not app_dirs:
+                report.check(False, f'{subject} does not contain a mahiflow or '
+                                     'mahimesh executable',
+                             'the package was built without its payload')
+                return report.done(subject)
+
+            for app_dir in sorted(app_dirs):
+                names = _names_in(app_dir)
+                archive_names = _module_names_in_archive(app_dir)
+                _check_tree(report, app_dir.name, names, archive_names, platform)
+            return report.done(subject)
     else:
         report.check(dist.is_file(), f'{dist} does not exist',
                      'point at the dist directory')
@@ -229,13 +256,24 @@ def verify(dist: Path, platform: str) -> int:
             'the bundle is probably missing Qt or vtk')
         return report.done(dist.name)
 
-    app = 'MahiMesh' if 'mahimesh' in dist.name.lower() else 'MahiFlow'
+    _check_tree(report, dist.name, names, archive_names, platform)
+    return report.done(subject)
+
+
+def _check_tree(report, name, names, archive_names, platform):
+    """Run the per-application checks against one application tree."""
+    app = 'MahiMesh' if 'mahimesh' in name.lower() else 'MahiFlow'
 
     for module in REQUIRED_BINARY_PACKAGES:
         report.check(
             any(n.startswith(module.lower()) for n in names),
             f'{module} is missing from the {app} bundle',
             f'{module} ships shared libraries; check the PyInstaller hooks for it')
+
+    # A frozen executable is a bootloader with an archive appended, so its name
+    # proves nothing about what it contains.
+    executable_names = {app.lower(), ('mahimesh' if app == 'MahiMesh' else 'mahiflow')}
+    names = {n for n in names if n not in executable_names}
 
     for module in REQUIRED_MODULES_BY_APP[app]:
         report.check(
@@ -260,8 +298,6 @@ def verify(dist: Path, platform: str) -> int:
         or any(n.startswith('resource_rc') for n in names),
         'the compiled Qt resource module is missing',
         'regenerate it with: pyside6-rcc resource.qrc -o resource_rc.py')
-
-    return report.done(subject)
 
 
 def describe(dist: Path) -> int:

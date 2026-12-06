@@ -21,7 +21,13 @@ $Dist = Join-Path $Here "dist"
 $Build = Join-Path $Here "build"
 
 function Say($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
-function Fail($msg) { Write-Host "`n!! $msg" -ForegroundColor Red; exit 1 }
+# Annotations are the only channel readable from the API when this runs in CI,
+# so every failure names the stage it came from.
+function Fail($msg) {
+    Write-Host "`n!! $msg" -ForegroundColor Red
+    Write-Host "::error title=Windows build::$msg"
+    exit 1
+}
 
 # PyInstaller may be a console script on PATH or only importable as a module.
 $PyInstaller = $null
