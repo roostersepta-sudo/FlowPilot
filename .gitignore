@@ -15,3 +15,7 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# FlowPilot runtime artifacts
+*.h5.bak
+.FlowPilot/

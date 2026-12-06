@@ -1,0 +1,1655 @@
+{
+  "generatedFrom": [
+    "resources/configurations/baram.cfg.xsd",
+    "resources/configurations/baram.cfg.xml"
+  ],
+  "schemaVersion": "14",
+  "settings": {
+    "/dynamicMesh/motionType": {
+      "path": "/dynamicMesh/motionType",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "movingCellZone",
+        "movingBoundary",
+        "rigidBodyDynamics"
+      ],
+      "schemaDefault": "none"
+    },
+    "/dynamicMesh/movingBoundary": {
+      "path": "/dynamicMesh/movingBoundary",
+      "type": "string",
+      "default": ""
+    },
+    "/dynamicMesh/movingCellZone": {
+      "path": "/dynamicMesh/movingCellZone",
+      "type": "string",
+      "default": ""
+    },
+    "/dynamicMesh/rigidBodyDynamics/accelerationDampingFactor": {
+      "path": "/dynamicMesh/rigidBodyDynamics/accelerationDampingFactor",
+      "type": "number",
+      "default": "1.0"
+    },
+    "/dynamicMesh/rigidBodyDynamics/accelerationRelaxationFactor": {
+      "path": "/dynamicMesh/rigidBodyDynamics/accelerationRelaxationFactor",
+      "type": "number",
+      "default": "0.7"
+    },
+    "/dynamicMesh/rigidBodyDynamics/bodies": {
+      "path": "/dynamicMesh/rigidBodyDynamics/bodies",
+      "type": "string",
+      "default": ""
+    },
+    "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/offCenteringAccelerationCoefficient": {
+      "path": "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/offCenteringAccelerationCoefficient",
+      "type": "string",
+      "default": "0.5"
+    },
+    "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/offCenteringVelocityCoefficient": {
+      "path": "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/offCenteringVelocityCoefficient",
+      "type": "string",
+      "default": "0.5"
+    },
+    "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/positionIntegrationCoefficient": {
+      "path": "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/positionIntegrationCoefficient",
+      "type": "string",
+      "default": "0.25"
+    },
+    "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/solverType": {
+      "path": "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/solverType",
+      "type": "string",
+      "default": "newmark"
+    },
+    "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/velocityIntegrationCoefficient": {
+      "path": "/dynamicMesh/rigidBodyDynamics/rigidBodySolverType/velocityIntegrationCoefficient",
+      "type": "string",
+      "default": "0.5"
+    },
+    "/general/atmosphericBoundaryLayer/flowDirection/specMethod": {
+      "path": "/general/atmosphericBoundaryLayer/flowDirection/specMethod",
+      "type": "string",
+      "default": "direct",
+      "enum": [
+        "direct",
+        "surfaceNormal"
+      ],
+      "schemaDefault": "direct"
+    },
+    "/general/atmosphericBoundaryLayer/flowDirection/value/x": {
+      "path": "/general/atmosphericBoundaryLayer/flowDirection/value/x",
+      "type": "number",
+      "default": "1"
+    },
+    "/general/atmosphericBoundaryLayer/flowDirection/value/y": {
+      "path": "/general/atmosphericBoundaryLayer/flowDirection/value/y",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/atmosphericBoundaryLayer/flowDirection/value/z": {
+      "path": "/general/atmosphericBoundaryLayer/flowDirection/value/z",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/atmosphericBoundaryLayer/groundNormalDirection/x": {
+      "path": "/general/atmosphericBoundaryLayer/groundNormalDirection/x",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/atmosphericBoundaryLayer/groundNormalDirection/y": {
+      "path": "/general/atmosphericBoundaryLayer/groundNormalDirection/y",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/atmosphericBoundaryLayer/groundNormalDirection/z": {
+      "path": "/general/atmosphericBoundaryLayer/groundNormalDirection/z",
+      "type": "number",
+      "default": "1"
+    },
+    "/general/atmosphericBoundaryLayer/minimumZCoordinate": {
+      "path": "/general/atmosphericBoundaryLayer/minimumZCoordinate",
+      "type": "number",
+      "default": "0.0",
+      "schemaDefault": "0.0"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/latitude": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/latitude",
+      "type": "number",
+      "default": "37",
+      "schemaDefault": "37"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/referenceDensity": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/referenceDensity",
+      "type": "number",
+      "default": "1.225",
+      "schemaDefault": "1.225"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/referenceSpecificHeat": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/referenceSpecificHeat",
+      "type": "number",
+      "default": "1006.0",
+      "schemaDefault": "1006.0"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/referenceTemperature": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/referenceTemperature",
+      "type": "number",
+      "default": "298.15",
+      "schemaDefault": "298.15"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/stabilityClass": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/stabilityClass",
+      "type": "string",
+      "default": "D",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "schemaDefault": "D"
+    },
+    "/general/atmosphericBoundaryLayer/pasquillStability/surfaceHeatFlux": {
+      "path": "/general/atmosphericBoundaryLayer/pasquillStability/surfaceHeatFlux",
+      "type": "number",
+      "default": "0",
+      "schemaDefault": "0"
+    },
+    "/general/atmosphericBoundaryLayer/referenceFlowSpeed": {
+      "path": "/general/atmosphericBoundaryLayer/referenceFlowSpeed",
+      "type": "number",
+      "default": "10",
+      "schemaDefault": "10"
+    },
+    "/general/atmosphericBoundaryLayer/referenceHeight": {
+      "path": "/general/atmosphericBoundaryLayer/referenceHeight",
+      "type": "number",
+      "default": "10",
+      "schemaDefault": "10"
+    },
+    "/general/atmosphericBoundaryLayer/surfaceRoughnessLength": {
+      "path": "/general/atmosphericBoundaryLayer/surfaceRoughnessLength",
+      "type": "number",
+      "default": "0.01",
+      "schemaDefault": "0.01"
+    },
+    "/general/flowType": {
+      "path": "/general/flowType",
+      "type": "string",
+      "default": "incompressible",
+      "enum": [
+        "compressible",
+        "incompressible"
+      ]
+    },
+    "/general/operatingConditions/gravity/direction/x": {
+      "path": "/general/operatingConditions/gravity/direction/x",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/operatingConditions/gravity/direction/y": {
+      "path": "/general/operatingConditions/gravity/direction/y",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/operatingConditions/gravity/direction/z": {
+      "path": "/general/operatingConditions/gravity/direction/z",
+      "type": "number",
+      "default": "0"
+    },
+    "/general/operatingConditions/pressure": {
+      "path": "/general/operatingConditions/pressure",
+      "type": "number",
+      "default": "101325"
+    },
+    "/general/solverType": {
+      "path": "/general/solverType",
+      "type": "string",
+      "default": "pressureBased",
+      "enum": [
+        "pressureBased",
+        "densityBased"
+      ]
+    },
+    "/general/timeTransient": {
+      "path": "/general/timeTransient",
+      "type": "string",
+      "default": "false"
+    },
+    "/graphics": {
+      "path": "/graphics",
+      "type": "string",
+      "default": ""
+    },
+    "/materials/material/absorptionCoefficient": {
+      "path": "/materials/material/absorptionCoefficient",
+      "type": "number",
+      "default": "0"
+    },
+    "/materials/material/acentricFactor": {
+      "path": "/materials/material/acentricFactor",
+      "type": "number",
+      "default": "0.0335"
+    },
+    "/materials/material/chemicalFormula": {
+      "path": "/materials/material/chemicalFormula",
+      "type": "string",
+      "default": "air"
+    },
+    "/materials/material/criticalPressure": {
+      "path": "/materials/material/criticalPressure",
+      "type": "number",
+      "default": "3.79E+06"
+    },
+    "/materials/material/criticalSpecificVolume": {
+      "path": "/materials/material/criticalSpecificVolume",
+      "type": "number",
+      "default": "342.685"
+    },
+    "/materials/material/criticalTemperature": {
+      "path": "/materials/material/criticalTemperature",
+      "type": "number",
+      "default": "132.531"
+    },
+    "/materials/material/density/boussinesq/T0": {
+      "path": "/materials/material/density/boussinesq/T0",
+      "type": "number",
+      "default": "300"
+    },
+    "/materials/material/density/boussinesq/beta": {
+      "path": "/materials/material/density/boussinesq/beta",
+      "type": "number",
+      "default": "3e-03"
+    },
+    "/materials/material/density/boussinesq/rho0": {
+      "path": "/materials/material/density/boussinesq/rho0",
+      "type": "number",
+      "default": "1"
+    },
+    "/materials/material/density/constant": {
+      "path": "/materials/material/density/constant",
+      "type": "number",
+      "default": "1.225"
+    },
+    "/materials/material/density/polynomial": {
+      "path": "/materials/material/density/polynomial",
+      "type": "string",
+      "default": "0"
+    },
+    "/materials/material/density/specification": {
+      "path": "/materials/material/density/specification",
+      "type": "string",
+      "default": "constant",
+      "enum": [
+        "constant",
+        "perfectGas",
+        "polynomial",
+        "incompressiblePerfectGas",
+        "PengRobinsonGas",
+        "boussinesq",
+        "perfectFluid"
+      ]
+    },
+    "/materials/material/molecularWeight": {
+      "path": "/materials/material/molecularWeight",
+      "type": "number",
+      "default": "28.966"
+    },
+    "/materials/material/name": {
+      "path": "/materials/material/name",
+      "type": "string",
+      "default": "air"
+    },
+    "/materials/material/normalBoilingTemperature": {
+      "path": "/materials/material/normalBoilingTemperature",
+      "type": "number",
+      "default": "373.15"
+    },
+    "/materials/material/phase": {
+      "path": "/materials/material/phase",
+      "type": "string",
+      "default": "gas",
+      "enum": [
+        "gas",
+        "liquid",
+        "solid"
+      ]
+    },
+    "/materials/material/referenceTemperature": {
+      "path": "/materials/material/referenceTemperature",
+      "type": "number",
+      "default": "298.15"
+    },
+    "/materials/material/specificHeat/constant": {
+      "path": "/materials/material/specificHeat/constant",
+      "type": "number",
+      "default": "1006"
+    },
+    "/materials/material/specificHeat/janaf/commonTemperature": {
+      "path": "/materials/material/specificHeat/janaf/commonTemperature",
+      "type": "number",
+      "default": "1000",
+      "schemaDefault": "1000"
+    },
+    "/materials/material/specificHeat/janaf/highCoefficients": {
+      "path": "/materials/material/specificHeat/janaf/highCoefficients",
+      "type": "string",
+      "default": "0 0 0 0 0 0 0"
+    },
+    "/materials/material/specificHeat/janaf/highTemperature": {
+      "path": "/materials/material/specificHeat/janaf/highTemperature",
+      "type": "number",
+      "default": "6000",
+      "schemaDefault": "6000"
+    },
+    "/materials/material/specificHeat/janaf/lowCoefficients": {
+      "path": "/materials/material/specificHeat/janaf/lowCoefficients",
+      "type": "string",
+      "default": "0 0 0 0 0 0 0"
+    },
+    "/materials/material/specificHeat/janaf/lowTemperature": {
+      "path": "/materials/material/specificHeat/janaf/lowTemperature",
+      "type": "number",
+      "default": "200",
+      "schemaDefault": "200"
+    },
+    "/materials/material/specificHeat/polynomial": {
+      "path": "/materials/material/specificHeat/polynomial",
+      "type": "string",
+      "default": "0"
+    },
+    "/materials/material/specificHeat/specification": {
+      "path": "/materials/material/specificHeat/specification",
+      "type": "string",
+      "default": "constant",
+      "enum": [
+        "constant",
+        "polynomial",
+        "janaf"
+      ]
+    },
+    "/materials/material/standardStateEnthalpy": {
+      "path": "/materials/material/standardStateEnthalpy",
+      "type": "number",
+      "default": "0.0"
+    },
+    "/materials/material/transport/polynomial/thermalConductivity": {
+      "path": "/materials/material/transport/polynomial/thermalConductivity",
+      "type": "string",
+      "default": "0"
+    },
+    "/materials/material/transport/polynomial/viscosity": {
+      "path": "/materials/material/transport/polynomial/viscosity",
+      "type": "string",
+      "default": "0.1"
+    },
+    "/materials/material/transport/specification": {
+      "path": "/materials/material/transport/specification",
+      "type": "string",
+      "default": "constant",
+      "enum": [
+        "constant",
+        "polynomial",
+        "sutherland",
+        "cross",
+        "herschelBulkley",
+        "carreau",
+        "nonNewtonianPowerLaw"
+      ]
+    },
+    "/materials/material/transport/sutherland/coefficient": {
+      "path": "/materials/material/transport/sutherland/coefficient",
+      "type": "number",
+      "default": "1.46E-06"
+    },
+    "/materials/material/transport/sutherland/temperature": {
+      "path": "/materials/material/transport/sutherland/temperature",
+      "type": "number",
+      "default": "110.4"
+    },
+    "/materials/material/transport/thermalConductivity": {
+      "path": "/materials/material/transport/thermalConductivity",
+      "type": "number",
+      "default": "0.0245"
+    },
+    "/materials/material/transport/viscosity": {
+      "path": "/materials/material/transport/viscosity",
+      "type": "number",
+      "default": "1.79E-05",
+      "minExclusive": 0.0
+    },
+    "/materials/material/triplePressure": {
+      "path": "/materials/material/triplePressure",
+      "type": "number",
+      "default": "101325"
+    },
+    "/materials/material/tripleTemperature": {
+      "path": "/materials/material/tripleTemperature",
+      "type": "number",
+      "default": "298.15"
+    },
+    "/materials/material/type": {
+      "path": "/materials/material/type",
+      "type": "string",
+      "default": "nonmixture",
+      "enum": [
+        "nonmixture",
+        "mixture",
+        "specie"
+      ]
+    },
+    "/models/DPMModels/injections": {
+      "path": "/models/DPMModels/injections",
+      "type": "string",
+      "default": ""
+    },
+    "/models/DPMModels/properties/droplet/composition": {
+      "path": "/models/DPMModels/properties/droplet/composition",
+      "type": "string",
+      "default": ""
+    },
+    "/models/DPMModels/properties/droplet/temperature": {
+      "path": "/models/DPMModels/properties/droplet/temperature",
+      "type": "number",
+      "default": "300"
+    },
+    "/models/DPMModels/properties/evaporation/enthalpyTransferType": {
+      "path": "/models/DPMModels/properties/evaporation/enthalpyTransferType",
+      "type": "string",
+      "default": "enthalpyDifference",
+      "enum": [
+        "enthalpyDifference",
+        "latentHeat"
+      ]
+    },
+    "/models/DPMModels/properties/evaporation/model": {
+      "path": "/models/DPMModels/properties/evaporation/model",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "diffusionControlled",
+        "convectionDiffusionControlled"
+      ],
+      "schemaDefault": "none"
+    },
+    "/models/DPMModels/properties/heatTransfer/ranzMarshall/birdCorrection": {
+      "path": "/models/DPMModels/properties/heatTransfer/ranzMarshall/birdCorrection",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/models/DPMModels/properties/heatTransfer/specification": {
+      "path": "/models/DPMModels/properties/heatTransfer/specification",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "RanzMarshall"
+      ],
+      "schemaDefault": "none"
+    },
+    "/models/DPMModels/properties/inert/inertParticle": {
+      "path": "/models/DPMModels/properties/inert/inertParticle",
+      "type": "string",
+      "default": "0"
+    },
+    "/models/DPMModels/properties/kinematicModel/brownianMotionForce/molecularFreePathLength": {
+      "path": "/models/DPMModels/properties/kinematicModel/brownianMotionForce/molecularFreePathLength",
+      "type": "number",
+      "default": "0.9",
+      "min": 0.0,
+      "schemaDefault": "0.9"
+    },
+    "/models/DPMModels/properties/kinematicModel/brownianMotionForce/useTurbulence": {
+      "path": "/models/DPMModels/properties/kinematicModel/brownianMotionForce/useTurbulence",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/models/DPMModels/properties/kinematicModel/dragForce/TomiyamaDrag/contamination": {
+      "path": "/models/DPMModels/properties/kinematicModel/dragForce/TomiyamaDrag/contamination",
+      "type": "string",
+      "default": "pure",
+      "enum": [
+        "pure",
+        "slight",
+        "full"
+      ],
+      "schemaDefault": "pure"
+    },
+    "/models/DPMModels/properties/kinematicModel/dragForce/TomiyamaDrag/surfaceTension": {
+      "path": "/models/DPMModels/properties/kinematicModel/dragForce/TomiyamaDrag/surfaceTension",
+      "type": "number",
+      "default": "0.9",
+      "schemaDefault": "0.9"
+    },
+    "/models/DPMModels/properties/kinematicModel/dragForce/nonSphereDrag/shapeFactor": {
+      "path": "/models/DPMModels/properties/kinematicModel/dragForce/nonSphereDrag/shapeFactor",
+      "type": "number",
+      "default": "0.9",
+      "schemaDefault": "0.9"
+    },
+    "/models/DPMModels/properties/kinematicModel/dragForce/specification": {
+      "path": "/models/DPMModels/properties/kinematicModel/dragForce/specification",
+      "type": "string",
+      "default": "sphereDrag",
+      "enum": [
+        "sphereDrag",
+        "nonSphereDrag",
+        "distortedSphereDrag",
+        "WenYuDrag",
+        "ErgunWenYuDrag",
+        "PlessisMasliyahDrag",
+        "TomiyamaDrag"
+      ],
+      "schemaDefault": "sphereDrag"
+    },
+    "/models/DPMModels/properties/kinematicModel/gravity": {
+      "path": "/models/DPMModels/properties/kinematicModel/gravity",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/models/DPMModels/properties/kinematicModel/liftForce/TomiyamaLift/surfaceTension": {
+      "path": "/models/DPMModels/properties/kinematicModel/liftForce/TomiyamaLift/surfaceTension",
+      "type": "number",
+      "default": "0.9",
+      "schemaDefault": "0.9"
+    },
+    "/models/DPMModels/properties/kinematicModel/liftForce/specification": {
+      "path": "/models/DPMModels/properties/kinematicModel/liftForce/specification",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "SaffmanMeiLiftForce",
+        "TomiyamaLift"
+      ],
+      "schemaDefault": "none"
+    },
+    "/models/DPMModels/properties/kinematicModel/pressureGradient": {
+      "path": "/models/DPMModels/properties/kinematicModel/pressureGradient",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/models/DPMModels/properties/numericalConditions/DPMIterationInterval": {
+      "path": "/models/DPMModels/properties/numericalConditions/DPMIterationInterval",
+      "type": "string",
+      "default": "10",
+      "schemaDefault": "10"
+    },
+    "/models/DPMModels/properties/numericalConditions/interactionWithContinuousPhase": {
+      "path": "/models/DPMModels/properties/numericalConditions/interactionWithContinuousPhase",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/models/DPMModels/properties/numericalConditions/maxParticleCourantNumber": {
+      "path": "/models/DPMModels/properties/numericalConditions/maxParticleCourantNumber",
+      "type": "number",
+      "default": "0.3",
+      "min": 0.0,
+      "schemaDefault": "0.3"
+    },
+    "/models/DPMModels/properties/numericalConditions/nodeBasedAveraging": {
+      "path": "/models/DPMModels/properties/numericalConditions/nodeBasedAveraging",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/models/DPMModels/properties/numericalConditions/trackingScheme": {
+      "path": "/models/DPMModels/properties/numericalConditions/trackingScheme",
+      "type": "string",
+      "default": "implicit",
+      "enum": [
+        "implicit",
+        "analytic"
+      ],
+      "schemaDefault": "implicit"
+    },
+    "/models/DPMModels/properties/particleType": {
+      "path": "/models/DPMModels/properties/particleType",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "inert",
+        "droplet",
+        "combusting"
+      ],
+      "schemaDefault": "none"
+    },
+    "/models/DPMModels/properties/turbulentDispersion": {
+      "path": "/models/DPMModels/properties/turbulentDispersion",
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "stochasticDispersionRAS",
+        "gradientDispersionRAS"
+      ],
+      "schemaDefault": "none"
+    },
+    "/models/energyModels": {
+      "path": "/models/energyModels",
+      "type": "string",
+      "default": "off",
+      "enum": [
+        "off",
+        "on"
+      ]
+    },
+    "/models/multiphaseModels/model": {
+      "path": "/models/multiphaseModels/model",
+      "type": "string",
+      "default": "off",
+      "enum": [
+        "off",
+        "volumeOfFluid"
+      ]
+    },
+    "/models/speciesModels": {
+      "path": "/models/speciesModels",
+      "type": "string",
+      "default": "off",
+      "enum": [
+        "off",
+        "on"
+      ]
+    },
+    "/models/turbulenceModels/des/DESOptions/delayedDES": {
+      "path": "/models/turbulenceModels/des/DESOptions/delayedDES",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/models/turbulenceModels/des/RANSModel": {
+      "path": "/models/turbulenceModels/des/RANSModel",
+      "type": "string",
+      "default": "spalartAllmaras",
+      "enum": [
+        "spalartAllmaras",
+        "kOmegaSST"
+      ]
+    },
+    "/models/turbulenceModels/des/lengthScaleModel": {
+      "path": "/models/turbulenceModels/des/lengthScaleModel",
+      "type": "string",
+      "default": "cubeRootVol",
+      "enum": [
+        "cubeRootVol",
+        "vanDriest",
+        "smooth"
+      ]
+    },
+    "/models/turbulenceModels/des/modelConstants/DES": {
+      "path": "/models/turbulenceModels/des/modelConstants/DES",
+      "type": "number",
+      "default": "0.65",
+      "schemaDefault": "0.65"
+    },
+    "/models/turbulenceModels/des/modelConstants/DESKEpsilon": {
+      "path": "/models/turbulenceModels/des/modelConstants/DESKEpsilon",
+      "type": "number",
+      "default": "0.6",
+      "schemaDefault": "0.6"
+    },
+    "/models/turbulenceModels/des/modelConstants/DESKOmega": {
+      "path": "/models/turbulenceModels/des/modelConstants/DESKOmega",
+      "type": "number",
+      "default": "0.82",
+      "schemaDefault": "0.82"
+    },
+    "/models/turbulenceModels/des/shieldingFunctions": {
+      "path": "/models/turbulenceModels/des/shieldingFunctions",
+      "type": "string",
+      "default": "DDES",
+      "enum": [
+        "DDES",
+        "IDDES"
+      ]
+    },
+    "/models/turbulenceModels/des/spalartAllmarasOptions/lowReDamping": {
+      "path": "/models/turbulenceModels/des/spalartAllmarasOptions/lowReDamping",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "false"
+    },
+    "/models/turbulenceModels/energyPrandtlNumber": {
+      "path": "/models/turbulenceModels/energyPrandtlNumber",
+      "type": "number",
+      "default": "0.85",
+      "schemaDefault": "0.85"
+    },
+    "/models/turbulenceModels/k-epsilon/model": {
+      "path": "/models/turbulenceModels/k-epsilon/model",
+      "type": "string",
+      "default": "standard",
+      "enum": [
+        "standard",
+        "rng",
+        "realizable"
+      ]
+    },
+    "/models/turbulenceModels/k-epsilon/realizable/blendingWidth": {
+      "path": "/models/turbulenceModels/k-epsilon/realizable/blendingWidth",
+      "type": "number",
+      "default": "10",
+      "schemaDefault": "10"
+    },
+    "/models/turbulenceModels/k-epsilon/realizable/nearWallTreatment": {
+      "path": "/models/turbulenceModels/k-epsilon/realizable/nearWallTreatment",
+      "type": "string",
+      "default": "standardWallFunctions",
+      "enum": [
+        "standardWallFunctions",
+        "enhancedWallTreatment"
+      ]
+    },
+    "/models/turbulenceModels/k-epsilon/realizable/threshold": {
+      "path": "/models/turbulenceModels/k-epsilon/realizable/threshold",
+      "type": "number",
+      "default": "60",
+      "schemaDefault": "60"
+    },
+    "/models/turbulenceModels/k-omega/model": {
+      "path": "/models/turbulenceModels/k-omega/model",
+      "type": "string",
+      "default": "SST",
+      "enum": [
+        "SST"
+      ]
+    },
+    "/models/turbulenceModels/les/lengthScaleModel": {
+      "path": "/models/turbulenceModels/les/lengthScaleModel",
+      "type": "string",
+      "default": "cubeRootVol",
+      "enum": [
+        "cubeRootVol",
+        "vanDriest",
+        "smooth"
+      ]
+    },
+    "/models/turbulenceModels/les/modelConstants/e": {
+      "path": "/models/turbulenceModels/les/modelConstants/e",
+      "type": "number",
+      "default": "1.048",
+      "schemaDefault": "1.048"
+    },
+    "/models/turbulenceModels/les/modelConstants/k": {
+      "path": "/models/turbulenceModels/les/modelConstants/k",
+      "type": "number",
+      "default": "0.094",
+      "schemaDefault": "0.094"
+    },
+    "/models/turbulenceModels/les/modelConstants/w": {
+      "path": "/models/turbulenceModels/les/modelConstants/w",
+      "type": "number",
+      "default": "0.325",
+      "schemaDefault": "0.325"
+    },
+    "/models/turbulenceModels/les/subgridScaleModel": {
+      "path": "/models/turbulenceModels/les/subgridScaleModel",
+      "type": "string",
+      "default": "Smagorinsky",
+      "enum": [
+        "Smagorinsky",
+        "WALE",
+        "dynamicKEqn",
+        "kEqn"
+      ]
+    },
+    "/models/turbulenceModels/model": {
+      "path": "/models/turbulenceModels/model",
+      "type": "string",
+      "default": "k-epsilon",
+      "enum": [
+        "inviscid",
+        "laminar",
+        "spalartAllmaras",
+        "k-epsilon",
+        "k-omega",
+        "transitionSST",
+        "des",
+        "les"
+      ]
+    },
+    "/models/turbulenceModels/turbulentSchmidtNumber": {
+      "path": "/models/turbulenceModels/turbulentSchmidtNumber",
+      "type": "number",
+      "default": "0.7",
+      "minExclusive": 0.0,
+      "schemaDefault": "0.7"
+    },
+    "/models/turbulenceModels/wallPrandtlNumber": {
+      "path": "/models/turbulenceModels/wallPrandtlNumber",
+      "type": "number",
+      "default": "0.85",
+      "schemaDefault": "0.85"
+    },
+    "/models/userDefinedScalars/scalar/diffusivity/constant": {
+      "path": "/models/userDefinedScalars/scalar/diffusivity/constant",
+      "type": "number",
+      "default": "0"
+    },
+    "/models/userDefinedScalars/scalar/diffusivity/laminarAndTurbulentViscosity/laminarViscosityCoefficient": {
+      "path": "/models/userDefinedScalars/scalar/diffusivity/laminarAndTurbulentViscosity/laminarViscosityCoefficient",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "0"
+    },
+    "/models/userDefinedScalars/scalar/diffusivity/laminarAndTurbulentViscosity/turbulentViscosityCoefficient": {
+      "path": "/models/userDefinedScalars/scalar/diffusivity/laminarAndTurbulentViscosity/turbulentViscosityCoefficient",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "0"
+    },
+    "/models/userDefinedScalars/scalar/diffusivity/specificationMethod": {
+      "path": "/models/userDefinedScalars/scalar/diffusivity/specificationMethod",
+      "type": "string",
+      "default": "constant",
+      "enum": [
+        "constant",
+        "laminarAndTurbulentViscosity"
+      ],
+      "schemaDefault": "constant"
+    },
+    "/models/userDefinedScalars/scalar/fieldName": {
+      "path": "/models/userDefinedScalars/scalar/fieldName",
+      "type": "string",
+      "default": ""
+    },
+    "/models/userDefinedScalars/scalar/material": {
+      "path": "/models/userDefinedScalars/scalar/material",
+      "type": "string",
+      "default": "0"
+    },
+    "/models/userDefinedScalars/scalar/region": {
+      "path": "/models/userDefinedScalars/scalar/region",
+      "type": "string",
+      "default": ""
+    },
+    "/monitors/forces": {
+      "path": "/monitors/forces",
+      "type": "string",
+      "default": ""
+    },
+    "/monitors/points": {
+      "path": "/monitors/points",
+      "type": "string",
+      "default": ""
+    },
+    "/monitors/surfaces": {
+      "path": "/monitors/surfaces",
+      "type": "string",
+      "default": ""
+    },
+    "/monitors/volumes": {
+      "path": "/monitors/volumes",
+      "type": "string",
+      "default": ""
+    },
+    "/numericalConditions/advanced/collateralFields/age": {
+      "path": "/numericalConditions/advanced/collateralFields/age",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/heatTransferCoefficient": {
+      "path": "/numericalConditions/advanced/collateralFields/heatTransferCoefficient",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/machNumber": {
+      "path": "/numericalConditions/advanced/collateralFields/machNumber",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/q": {
+      "path": "/numericalConditions/advanced/collateralFields/q",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/totalPressure": {
+      "path": "/numericalConditions/advanced/collateralFields/totalPressure",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/vorticity": {
+      "path": "/numericalConditions/advanced/collateralFields/vorticity",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/wallHeatFlux": {
+      "path": "/numericalConditions/advanced/collateralFields/wallHeatFlux",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/wallShearStress": {
+      "path": "/numericalConditions/advanced/collateralFields/wallShearStress",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/collateralFields/wallYPlus": {
+      "path": "/numericalConditions/advanced/collateralFields/wallYPlus",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/numericalConditions/advanced/equations/UDS": {
+      "path": "/numericalConditions/advanced/equations/UDS",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/equations/energy/includeKineticEnergyTerms": {
+      "path": "/numericalConditions/advanced/equations/energy/includeKineticEnergyTerms",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/equations/energy/includePressureWorkTerms": {
+      "path": "/numericalConditions/advanced/equations/energy/includePressureWorkTerms",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/equations/energy/includeViscousDissipationTerms": {
+      "path": "/numericalConditions/advanced/equations/energy/includeViscousDissipationTerms",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/equations/flow": {
+      "path": "/numericalConditions/advanced/equations/flow",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/equations/species": {
+      "path": "/numericalConditions/advanced/equations/species",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/advanced/limits/maximumStaticTemperature": {
+      "path": "/numericalConditions/advanced/limits/maximumStaticTemperature",
+      "type": "number",
+      "default": "5000",
+      "schemaDefault": "5000"
+    },
+    "/numericalConditions/advanced/limits/maximumViscosityRatio": {
+      "path": "/numericalConditions/advanced/limits/maximumViscosityRatio",
+      "type": "number",
+      "default": "1e5",
+      "schemaDefault": "1e8"
+    },
+    "/numericalConditions/advanced/limits/minimumStaticTemperature": {
+      "path": "/numericalConditions/advanced/limits/minimumStaticTemperature",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/convergenceCriteria/density/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/density/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/density/relative": {
+      "path": "/numericalConditions/convergenceCriteria/density/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/energy/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/energy/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/energy/relative": {
+      "path": "/numericalConditions/convergenceCriteria/energy/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/momentum/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/momentum/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/momentum/relative": {
+      "path": "/numericalConditions/convergenceCriteria/momentum/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/pressure/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/pressure/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/pressure/relative": {
+      "path": "/numericalConditions/convergenceCriteria/pressure/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/scalar/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/scalar/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/scalar/relative": {
+      "path": "/numericalConditions/convergenceCriteria/scalar/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/species/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/species/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/species/relative": {
+      "path": "/numericalConditions/convergenceCriteria/species/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/turbulence/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/turbulence/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/turbulence/relative": {
+      "path": "/numericalConditions/convergenceCriteria/turbulence/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/convergenceCriteria/volumeFraction/absolute": {
+      "path": "/numericalConditions/convergenceCriteria/volumeFraction/absolute",
+      "type": "number",
+      "default": "0.001",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.001"
+    },
+    "/numericalConditions/convergenceCriteria/volumeFraction/relative": {
+      "path": "/numericalConditions/convergenceCriteria/volumeFraction/relative",
+      "type": "number",
+      "default": "0.05",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.05"
+    },
+    "/numericalConditions/densityBasedSolverParameters/cutOffMachNumber": {
+      "path": "/numericalConditions/densityBasedSolverParameters/cutOffMachNumber",
+      "type": "number",
+      "default": "0.729",
+      "minExclusive": 0.0,
+      "maxExclusive": 10.0,
+      "schemaDefault": "0.729"
+    },
+    "/numericalConditions/densityBasedSolverParameters/entropyFixCoefficient": {
+      "path": "/numericalConditions/densityBasedSolverParameters/entropyFixCoefficient",
+      "type": "number",
+      "default": "0.5",
+      "minExclusive": 0.0,
+      "maxExclusive": 1.0,
+      "schemaDefault": "0.5"
+    },
+    "/numericalConditions/densityBasedSolverParameters/fluxType": {
+      "path": "/numericalConditions/densityBasedSolverParameters/fluxType",
+      "type": "string",
+      "default": "roeFlux",
+      "enum": [
+        "roeFlux",
+        "AUSMplusFlux",
+        "AUSMplusUpFlux"
+      ]
+    },
+    "/numericalConditions/densityBasedSolverParameters/formulation": {
+      "path": "/numericalConditions/densityBasedSolverParameters/formulation",
+      "type": "string",
+      "default": "implicit",
+      "enum": [
+        "implicit",
+        "explicit"
+      ]
+    },
+    "/numericalConditions/discretizationSchemes/crankNicolsonBlendingFactor": {
+      "path": "/numericalConditions/discretizationSchemes/crankNicolsonBlendingFactor",
+      "type": "number",
+      "default": "0.9",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.9"
+    },
+    "/numericalConditions/discretizationSchemes/energy": {
+      "path": "/numericalConditions/discretizationSchemes/energy",
+      "type": "string",
+      "default": "secondOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "secondOrderUpwind"
+    },
+    "/numericalConditions/discretizationSchemes/momentum": {
+      "path": "/numericalConditions/discretizationSchemes/momentum",
+      "type": "string",
+      "default": "secondOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "secondOrderUpwind"
+    },
+    "/numericalConditions/discretizationSchemes/pressure": {
+      "path": "/numericalConditions/discretizationSchemes/pressure",
+      "type": "string",
+      "default": "linear",
+      "enum": [
+        "linear",
+        "momentumWeightedReconstruct",
+        "momentumWeighted"
+      ],
+      "schemaDefault": "linear"
+    },
+    "/numericalConditions/discretizationSchemes/scalar": {
+      "path": "/numericalConditions/discretizationSchemes/scalar",
+      "type": "string",
+      "default": "secondOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "secondOrderUpwind"
+    },
+    "/numericalConditions/discretizationSchemes/species": {
+      "path": "/numericalConditions/discretizationSchemes/species",
+      "type": "string",
+      "default": "secondOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "secondOrderUpwind"
+    },
+    "/numericalConditions/discretizationSchemes/time": {
+      "path": "/numericalConditions/discretizationSchemes/time",
+      "type": "string",
+      "default": "firstOrderImplicit",
+      "enum": [
+        "firstOrderImplicit",
+        "secondOrderImplicit"
+      ],
+      "schemaDefault": "firstOrderImplicit"
+    },
+    "/numericalConditions/discretizationSchemes/turbulentKineticEnergy": {
+      "path": "/numericalConditions/discretizationSchemes/turbulentKineticEnergy",
+      "type": "string",
+      "default": "firstOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "firstOrderUpwind"
+    },
+    "/numericalConditions/discretizationSchemes/volumeFraction": {
+      "path": "/numericalConditions/discretizationSchemes/volumeFraction",
+      "type": "string",
+      "default": "secondOrderUpwind",
+      "enum": [
+        "firstOrderUpwind",
+        "secondOrderUpwind"
+      ],
+      "schemaDefault": "secondOrderUpwind"
+    },
+    "/numericalConditions/highOrderTermRelaxation/relaxationFactor": {
+      "path": "/numericalConditions/highOrderTermRelaxation/relaxationFactor",
+      "type": "number",
+      "default": "0.5",
+      "min": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.5"
+    },
+    "/numericalConditions/maxIterationsPerTimeStep": {
+      "path": "/numericalConditions/maxIterationsPerTimeStep",
+      "type": "string",
+      "default": "20",
+      "schemaDefault": "20"
+    },
+    "/numericalConditions/multiphase/maxIterationsPerTimeStep": {
+      "path": "/numericalConditions/multiphase/maxIterationsPerTimeStep",
+      "type": "string",
+      "default": "2",
+      "schemaDefault": "2"
+    },
+    "/numericalConditions/multiphase/numberOfCorrectors": {
+      "path": "/numericalConditions/multiphase/numberOfCorrectors",
+      "type": "string",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/multiphase/numberOfMulesIterations": {
+      "path": "/numericalConditions/multiphase/numberOfMulesIterations",
+      "type": "string",
+      "default": "3",
+      "schemaDefault": "3"
+    },
+    "/numericalConditions/multiphase/phaseInterfaceCompressionFactor": {
+      "path": "/numericalConditions/multiphase/phaseInterfaceCompressionFactor",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/multiphase/useSemiImplicitMules": {
+      "path": "/numericalConditions/multiphase/useSemiImplicitMules",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/numericalConditions/numberOfCorrectors": {
+      "path": "/numericalConditions/numberOfCorrectors",
+      "type": "string",
+      "default": "4",
+      "schemaDefault": "4"
+    },
+    "/numericalConditions/numberOfNonOrthogonalCorrectors": {
+      "path": "/numericalConditions/numberOfNonOrthogonalCorrectors",
+      "type": "number",
+      "default": "0",
+      "min": 0.0,
+      "max": 10.0,
+      "schemaDefault": "0"
+    },
+    "/numericalConditions/pressureVelocityCouplingScheme": {
+      "path": "/numericalConditions/pressureVelocityCouplingScheme",
+      "type": "string",
+      "default": "SIMPLE",
+      "enum": [
+        "SIMPLE",
+        "SIMPLEC"
+      ]
+    },
+    "/numericalConditions/underRelaxationFactors/density": {
+      "path": "/numericalConditions/underRelaxationFactors/density",
+      "type": "number",
+      "default": "0.9",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.9"
+    },
+    "/numericalConditions/underRelaxationFactors/densityFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/densityFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/energy": {
+      "path": "/numericalConditions/underRelaxationFactors/energy",
+      "type": "number",
+      "default": "1.0",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.9"
+    },
+    "/numericalConditions/underRelaxationFactors/energyFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/energyFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/momentum": {
+      "path": "/numericalConditions/underRelaxationFactors/momentum",
+      "type": "number",
+      "default": "0.7",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.7"
+    },
+    "/numericalConditions/underRelaxationFactors/momentumFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/momentumFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/pressure": {
+      "path": "/numericalConditions/underRelaxationFactors/pressure",
+      "type": "number",
+      "default": "0.3",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.3"
+    },
+    "/numericalConditions/underRelaxationFactors/pressureFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/pressureFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/scalar": {
+      "path": "/numericalConditions/underRelaxationFactors/scalar",
+      "type": "number",
+      "default": "0.7",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.7"
+    },
+    "/numericalConditions/underRelaxationFactors/scalarFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/scalarFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/species": {
+      "path": "/numericalConditions/underRelaxationFactors/species",
+      "type": "number",
+      "default": "1.0",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.3"
+    },
+    "/numericalConditions/underRelaxationFactors/speciesFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/speciesFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/turbulence": {
+      "path": "/numericalConditions/underRelaxationFactors/turbulence",
+      "type": "number",
+      "default": "0.7",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.7"
+    },
+    "/numericalConditions/underRelaxationFactors/turbulenceFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/turbulenceFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/underRelaxationFactors/volumeFraction": {
+      "path": "/numericalConditions/underRelaxationFactors/volumeFraction",
+      "type": "number",
+      "default": "0.7",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "0.7"
+    },
+    "/numericalConditions/underRelaxationFactors/volumeFractionFinal": {
+      "path": "/numericalConditions/underRelaxationFactors/volumeFractionFinal",
+      "type": "number",
+      "default": "1",
+      "minExclusive": 0.0,
+      "max": 1.0,
+      "schemaDefault": "1"
+    },
+    "/numericalConditions/useMomentumPredictor": {
+      "path": "/numericalConditions/useMomentumPredictor",
+      "type": "string",
+      "default": "true",
+      "schemaDefault": "true"
+    },
+    "/referenceValues/area": {
+      "path": "/referenceValues/area",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/referenceValues/density": {
+      "path": "/referenceValues/density",
+      "type": "number",
+      "default": "1.225",
+      "schemaDefault": "1.225"
+    },
+    "/referenceValues/length": {
+      "path": "/referenceValues/length",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/referenceValues/pressure": {
+      "path": "/referenceValues/pressure",
+      "type": "number",
+      "default": "0",
+      "schemaDefault": "0"
+    },
+    "/referenceValues/referencePressureLocation/x": {
+      "path": "/referenceValues/referencePressureLocation/x",
+      "type": "number",
+      "default": "0"
+    },
+    "/referenceValues/referencePressureLocation/y": {
+      "path": "/referenceValues/referencePressureLocation/y",
+      "type": "number",
+      "default": "0"
+    },
+    "/referenceValues/referencePressureLocation/z": {
+      "path": "/referenceValues/referencePressureLocation/z",
+      "type": "number",
+      "default": "0"
+    },
+    "/referenceValues/velocity": {
+      "path": "/referenceValues/velocity",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/regions": {
+      "path": "/regions",
+      "type": "string",
+      "default": ""
+    },
+    "/runCalculation/batch/parameters": {
+      "path": "/runCalculation/batch/parameters",
+      "type": "string",
+      "default": ""
+    },
+    "/runCalculation/parallel/hostfile": {
+      "path": "/runCalculation/parallel/hostfile",
+      "type": "string",
+      "default": ""
+    },
+    "/runCalculation/parallel/localhost": {
+      "path": "/runCalculation/parallel/localhost",
+      "type": "string",
+      "default": "true"
+    },
+    "/runCalculation/parallel/numberOfCores": {
+      "path": "/runCalculation/parallel/numberOfCores",
+      "type": "string",
+      "default": "1"
+    },
+    "/runCalculation/runConditions/VoFMaxCourantNumber": {
+      "path": "/runCalculation/runConditions/VoFMaxCourantNumber",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/runCalculation/runConditions/dataWriteFormat": {
+      "path": "/runCalculation/runConditions/dataWriteFormat",
+      "type": "string",
+      "default": "binary",
+      "enum": [
+        "binary",
+        "ascii"
+      ],
+      "schemaDefault": "binary"
+    },
+    "/runCalculation/runConditions/dataWritePrecision": {
+      "path": "/runCalculation/runConditions/dataWritePrecision",
+      "type": "string",
+      "default": "12",
+      "schemaDefault": "12"
+    },
+    "/runCalculation/runConditions/endTime": {
+      "path": "/runCalculation/runConditions/endTime",
+      "type": "number",
+      "default": "10",
+      "schemaDefault": "0"
+    },
+    "/runCalculation/runConditions/maxCourantNumber": {
+      "path": "/runCalculation/runConditions/maxCourantNumber",
+      "type": "number",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/runCalculation/runConditions/maxDiffusionNumber": {
+      "path": "/runCalculation/runConditions/maxDiffusionNumber",
+      "type": "number",
+      "default": "10",
+      "schemaDefault": "10"
+    },
+    "/runCalculation/runConditions/maximumNumberOfDataFiles": {
+      "path": "/runCalculation/runConditions/maximumNumberOfDataFiles",
+      "type": "string",
+      "default": "1",
+      "schemaDefault": "1"
+    },
+    "/runCalculation/runConditions/numberOfIterations": {
+      "path": "/runCalculation/runConditions/numberOfIterations",
+      "type": "string",
+      "default": "1000",
+      "schemaDefault": "0"
+    },
+    "/runCalculation/runConditions/reportIntervalSeconds": {
+      "path": "/runCalculation/runConditions/reportIntervalSeconds",
+      "type": "number",
+      "default": "0.1",
+      "schemaDefault": "0.01"
+    },
+    "/runCalculation/runConditions/reportIntervalSteps": {
+      "path": "/runCalculation/runConditions/reportIntervalSteps",
+      "type": "string",
+      "default": "100",
+      "schemaDefault": "1"
+    },
+    "/runCalculation/runConditions/retainOnlyTheMostRecentFiles": {
+      "path": "/runCalculation/runConditions/retainOnlyTheMostRecentFiles",
+      "type": "string",
+      "default": "false",
+      "schemaDefault": "false"
+    },
+    "/runCalculation/runConditions/timePrecision": {
+      "path": "/runCalculation/runConditions/timePrecision",
+      "type": "string",
+      "default": "6",
+      "schemaDefault": "6"
+    },
+    "/runCalculation/runConditions/timeStepSize": {
+      "path": "/runCalculation/runConditions/timeStepSize",
+      "type": "number",
+      "default": "0.01",
+      "schemaDefault": "0.01"
+    },
+    "/runCalculation/runConditions/timeSteppingMethod": {
+      "path": "/runCalculation/runConditions/timeSteppingMethod",
+      "type": "string",
+      "default": "fixed",
+      "enum": [
+        "fixed",
+        "adaptive"
+      ],
+      "schemaDefault": "fixed"
+    },
+    "/scaffolds/boundaries": {
+      "path": "/scaffolds/boundaries",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/diskScaffolds": {
+      "path": "/scaffolds/diskScaffolds",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/isoSurfaces": {
+      "path": "/scaffolds/isoSurfaces",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/lineScaffolds": {
+      "path": "/scaffolds/lineScaffolds",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/parallelograms": {
+      "path": "/scaffolds/parallelograms",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/planeScaffolds": {
+      "path": "/scaffolds/planeScaffolds",
+      "type": "string",
+      "default": ""
+    },
+    "/scaffolds/sphereScaffolds": {
+      "path": "/scaffolds/sphereScaffolds",
+      "type": "string",
+      "default": ""
+    }
+  }
+}
