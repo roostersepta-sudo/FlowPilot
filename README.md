@@ -19,11 +19,79 @@ trademarks.
 
 ---
 
+## Screenshots
+
+Every image below is the running application, captured from this repository — not
+a mockup. Case configuration: a steady, pressure-based pipe with `k-epsilon`
+turbulence, one region, three boundaries and two monitors.
+
+### Setup → General
+
+Steady/transient selection, gravity, and operating pressure.
+
+![Setup → General](docs/screenshots/setup-general.png)
+
+### Setup → Models
+
+Which physics models the case uses. The greyed rows are fixed by the solver type
+and shown for completeness rather than to be edited.
+
+![Setup → Models](docs/screenshots/setup-models.png)
+
+### Setup → Materials
+
+The fluid, with the properties the solver actually reads.
+
+![Setup → Materials](docs/screenshots/setup-materials.png)
+
+### Setup → Boundary Conditions
+
+Regions and their boundaries, with the physical type of each.
+
+![Setup → Boundary Conditions](docs/screenshots/setup-boundaries.png)
+
+### Solution → Monitors
+
+Force and surface monitors, each showing what it measures and where.
+
+![Solution → Monitors](docs/screenshots/solution-monitors.png)
+
+### Solution → Run Conditions
+
+Iteration count, save interval, write format and precision.
+
+![Solution → Run Conditions](docs/screenshots/solution-run.png)
+
+### Results: ML Predictions
+
+The recommender ranks the models that fit the open case, with the reason and the
+points each one earned. Selecting a row loads that model's inputs, prefilled from
+the case where it can — here, density and viscosity came from the material.
+
+![Results → ML Predictions](docs/screenshots/results-ml.png)
+
+> The 3D viewport and the mesh/solution pages are not pictured: they need a
+> working OpenGL stack, which the machine these were rendered on did not have.
+> See [Headless and remote machines](#headless-and-remote-machines).
+
+---
+
 ## Contents
 
 - [Quick start](#quick-start)
-- [Requirements](#requirements)
+- [Installation](#installation)
+  - [1. Prerequisites](#1-prerequisites)
+  - [2. The application](#2-the-application)
+  - [3. Generated files (required before first run)](#3-generated-files-required-before-first-run)
+  - [4. The automation layer](#4-the-automation-layer)
+  - [5. Verify the install](#5-verify-the-install)
+  - [Windows and macOS](#windows-and-macos)
+  - [Troubleshooting](#troubleshooting)
 - [Running the application](#running-the-application)
+- [Features](#features)
+  - [Case setup](#case-setup)
+  - [Solution control](#solution-control)
+  - [Results](#results)
 - [Case files](#case-files)
 - [The automation layer](#the-automation-layer)
   - [HTTP API](#http-api)
@@ -49,14 +117,13 @@ trademarks.
 ```bash
 cd MahiLabs
 
-python -m venv venv
+python3.11 -m venv venv
 source venv/bin/activate                  # Windows: venv\Scripts\activate
 
 pip install -r requirements.txt              # the GUI
 pip install -r requirements-automation.txt   # API, MCP, ML, tests
 
-# The sources import generated files that are not in version control.
-# Generate them once, before the first run.
+# Required once, before the first run:
 python convertUi.py
 pyside6-rcc resource.qrc -o resource_rc.py
 
@@ -65,30 +132,111 @@ python -m mahimesh.main                   # the mesh generator
 ```
 
 The application will not start until `convertUi.py` and `pyside6-rcc` have run.
-They produce `*_ui.py` and `resource_rc.py`, which are ignored by Git because
-they are derived from the `.ui` and `.qrc` files.
+See [step 3](#3-generated-files-required-before-first-run) for why.
 
-`mahiflow.sh` and `mahimesh.sh` do the same thing if you created the virtualenv
-at `MahiLabs/venv` (they activate it and launch the corresponding module).
+## Installation
 
-## Requirements
+### 1. Prerequisites
 
-- **Python 3.11.** The pinned dependencies are tested on 3.11; other versions are
-  untested.
-- **A working OpenGL stack.** The main window embeds a VTK render window, which
-  needs GL, EGL or OSMesa plus an X server (or Xvfb). See
-  [Headless and remote machines](#headless-and-remote-machines).
-- **MPI and OpenFOAM**, to generate cases and run solvers. FlowPilot drives
-  them; it does not ship them. `mpirun`/`mpiexec` is discovered at runtime.
-- **Linux, Windows or macOS.** All three are handled in the platform-dependent
-  code paths; the suite is verified on Linux.
-
-Dependencies are in two files:
-
-| File | Contents |
+| Requirement | Why |
 |---|---|
-| `requirements.txt` | The application: PySide6, VTK, QtAds, lxml, xmlschema, numpy, pandas, h5py, thermo, … |
-| `requirements-automation.txt` | FastAPI, uvicorn, httpx, mcp, pytest — only needed for the API, MCP server and tests. The GUI imports none of these. |
+| **Python 3.11** | The pinned dependencies are tested on 3.11. Other versions are untested. |
+| **OpenGL + a display** | The main window embeds a VTK render window. Needs GL/EGL/OSMesa and an X server or Xvfb. |
+| **MPI** (`mpirun` / `mpiexec`) | Case generation and solver execution. Discovered at runtime; FlowPilot drives it, it does not ship it. |
+| **OpenFOAM** | The solver itself. FlowPilot is a front end. |
+
+On Debian/Ubuntu the system libraries are:
+
+```bash
+sudo apt-get install libgl1 libegl1 libxkbcommon0 libxrender1 \
+                     libxfixes3 libxtst6 libdbus-1-3 libfontconfig1
+sudo apt-get install xvfb        # only if you have no display
+```
+
+### 2. The application
+
+```bash
+cd MahiLabs
+python3.11 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+Dependencies are split in two files, and the split matters:
+
+| File | Contents | Needed for |
+|---|---|---|
+| `requirements.txt` | PySide6, VTK, QtAds, lxml, xmlschema, numpy, pandas, h5py, thermo, … | The GUI |
+| `requirements-automation.txt` | FastAPI, uvicorn, httpx, mcp, pytest | The API, MCP server and tests |
+
+The GUI imports none of the automation stack, so a desktop-only install does not
+need FastAPI. Install both if you want the API or intend to run the tests.
+
+### 3. Generated files (required before first run)
+
+Two kinds of file are derived and therefore **not in version control**:
+
+| Generated | From | By |
+|---|---|---|
+| `*_ui.py` | every `.ui` file in `mahiflow/view`, `mahimesh/view`, `widgets` | `python convertUi.py` |
+| `resource_rc.py` | `resource.qrc` (icons, images, config schemas) | `pyside6-rcc resource.qrc -o resource_rc.py` |
+
+```bash
+python convertUi.py                          # add -f to force a full rebuild
+pyside6-rcc resource.qrc -o resource_rc.py
+```
+
+Skipping this gives an import error on the first launch, because the sources
+import the generated modules directly. Regenerate `convertUi.py`'s output after
+editing any `.ui` file.
+
+### 4. The automation layer
+
+```bash
+pip install -r requirements-automation.txt
+
+python -m flowpilot.api --port 8734        # HTTP API
+python -m flowpilot.mcp_server             # MCP server over stdio
+python -m flowpilot.client health          # CLI, against a running server
+```
+
+### 5. Verify the install
+
+```bash
+python -m pytest -q
+```
+
+**207 tests, about 50 seconds.** If that passes, the database, the automation
+layer and the ML models all work on your machine. This exact combination — a
+clean virtualenv built from the two requirement files — is verified on Python
+3.11.
+
+A quick manual check:
+
+```bash
+python -m flowpilot.api --port 8734 &
+curl -s localhost:8734/health
+# {"status":"ok","version":"0.1.0","caseOpen":false,"casePath":null,"authRequired":false}
+```
+
+### Windows and macOS
+
+Both are handled in the platform-dependent code paths (MPI discovery, process
+creation, application paths). On macOS, Homebrew's `bin` is added to `PATH` for
+child processes automatically. The test suite is verified on Linux only — if you
+hit a platform-specific failure, that is a real finding, not a documented
+limitation.
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `ModuleNotFoundError: No module named 'resource_rc'` | Generated files missing — run [step 3](#3-generated-files-required-before-first-run). |
+| `ImportError: libGL.so.1` | No OpenGL system library. Install `libgl1`, or use the package list in [prerequisites](#1-prerequisites). |
+| `ModuleNotFoundError: No module named 'PySide6QtAds'` | The main window imports it directly. `pip install -r requirements.txt` installs it; do not skip it as an optional extra. |
+| Aborts while building the main window | VTK has no GL/EGL/OSMesa backend. See [Headless and remote machines](#headless-and-remote-machines). |
+| `ImportError: cannot import name 'MCPServer'` | Your `mcp` is older than 2.0. The server falls back to `FastMCP` automatically; if neither is present, `pip install -r requirements-automation.txt`. |
+| Tests pass but the GUI is blank | Expected on a machine without a display. Use `xvfb-run -a python -m mahiflow.main`. |
 
 ## Running the application
 
@@ -99,12 +247,49 @@ Dependencies are in two files:
 | `python convertUi.py` | Regenerates `*_ui.py` from every `.ui` file (`-f` forces a rebuild) |
 | `pyside6-rcc resource.qrc -o resource_rc.py` | Compiles icons and images into the Qt resource system |
 
-ML predictions are reached from **Results → ML Predictions** inside MahiFlow.
+`mahiflow.sh` and `mahimesh.sh` do the same as the first two if your virtualenv
+is at `MahiLabs/venv` — they activate it and launch the corresponding module.
+
+## Features
+
+### Case setup
+
+- **General** — steady or transient, gravity, operating pressure.
+- **Models** — turbulence (including RANS and LES families), energy, multiphase,
+  species, user-defined scalars, and the solver type.
+- **Materials** — fluids and solids with editable properties, a JANAF and
+  thermophysical database, non-Newtonian viscosity models (power law, Cross,
+  Carreau, Herschel-Bulkley), and mixtures.
+- **Cell zone conditions** — per-zone sources and conditions.
+- **Boundary conditions** — typed boundaries per region (velocity inlet,
+  pressure outlet, wall, symmetry, …) with an atmospheric-boundary-layer
+  inlet and a boundary-type picker.
+- **Dynamic mesh**, **Reference values**.
+
+### Solution control
+
+- **Numerical conditions** — discretisation schemes, relaxation, limits.
+- **Monitors** — force, point, surface and volume; plots as the solver runs.
+- **Initialization** — hybrid and standard.
+- **Run conditions** — iterations, save interval, write format and precision.
+- **Run** — single, batch and snapshot cases, with live residuals.
+- **Reduced Order Model**.
+
+### Results
+
+- **ML Predictions** — ten surrogates and a recommender for the open case
+  (see [ML predictions](#ml-predictions)).
+- **Graphics** — contours, vectors, streamlines over the mesh.
+- **Reports**, **Scaffolds**.
+
+Underneath all of it is a schema-validated configuration database: every setting
+has a declared type, range and default, shown by `/catalog`, and a rejected edit
+leaves the case untouched.
 
 ## Case files
 
-A case is a directory. Its configuration lives in an XML file validated against
-the XSD in `MahiLabs/resources/configurations/`, with a schema version that the
+A case is a directory. Its configuration is an XML file validated against the
+XSD in `MahiLabs/resources/configurations/`, with a schema version the
 application migrates forward when an older case is opened.
 
 ```
@@ -133,8 +318,8 @@ MahiLabs/flowpilot/
 
 Both front ends call the same functions, so they cannot disagree about what a
 case contains, and a guard rail added in `casekit` applies to both at once.
-Edits are validated against the schemas and applied atomically: a rejected
-change leaves the case exactly as it was.
+Edits are validated and applied atomically: a rejected change leaves the case
+exactly as it was.
 
 ### HTTP API
 
@@ -180,6 +365,7 @@ is no landing page at `/`.
 ```bash
 python -m flowpilot.mcp_server                        # stdio, for a desktop client
 python -m flowpilot.mcp_server --transport sse --port 8735
+python -m flowpilot.mcp_server --transport streamable-http
 ```
 
 Works with both MCP Python SDK generations (`MCPServer` v2+, `FastMCP` v1); the
@@ -248,11 +434,13 @@ parameters, get a prediction without running a solver. They are pure NumPy — n
 PyTorch, no network access, no downloaded checkpoints — so they work offline and
 on a laptop.
 
-The worst-case accuracy across the bundle is **R² 0.9546**, worst median relative
-error **6.1%**. Three of the outputs are computed from first principles rather
-than fitted (L/D, pump specific speed, flow regime class). Each model reports its
-own figures, and a prediction outside the range the model was built for is
-flagged rather than silently returned.
+The worst-case accuracy across the bundle is **R² 0.9546** (heat-sink
+heat-transfer coefficient) and the worst median relative error is **6.13%**
+(airfoil drag). Six of the ten reproduce their reference correlation to under
+0.05%. Three outputs are computed from first principles rather than fitted (L/D,
+pump specific speed, flow regime class). Each model reports its own figures, and
+a prediction outside the model's trained range is flagged rather than silently
+returned.
 
 ### Which model fits my case?
 
@@ -265,10 +453,11 @@ each one earned:
 curl "http://127.0.0.1:8734/ml/recommend"
 ```
 
-or in the GUI, the panel at **Results → ML Predictions**. Models that do not meet
-a requirement are dropped rather than shown at zero: an energy model will not
-appear on a case with no energy equation. Bundled models are capped at 60 on a
-transient case, because they answer steady-state questions only.
+or in the GUI, the panel at **Results → ML Predictions** shown
+[above](#results-ml-predictions). Models that do not meet a requirement are
+dropped rather than shown at zero: an energy model will not appear on a case
+with no energy equation. Bundled models are capped at 60 on a transient case,
+because they answer steady-state questions only.
 
 Scoring weights: physics class 30, solver family 20, steady/transient 20,
 turbulence assumption 10, phase assumption 10, requirements met 10.
@@ -296,7 +485,7 @@ accuracy table.
 
 Real learned CFD surrogates that are **not** bundled — they need PyTorch or
 TensorFlow and a checkpoint. They are listed with `available: false` and the
-install command, so you can see the whole landscape from inside the case:
+install command, so the whole landscape is visible from inside the case:
 
 | Model | Needs |
 |---|---|
@@ -329,6 +518,7 @@ database. A test enforces that the two agree.
 ```
 FlowPilot/
 ├── README.md
+├── docs/screenshots/        the images above
 └── MahiLabs/
     ├── app_properties.py      product identity, version, brand strings
     ├── convertUi.py           .ui → *_ui.py
@@ -385,8 +575,6 @@ test asserts the filter stays narrow.
 
 The configuration database, the automation layer and the ML pages run with no
 display. The GUI does not: its VTK viewport needs OpenGL.
-
-On a headless Linux box, install the system libraries and a virtual display:
 
 ```bash
 sudo apt-get install libgl1 libegl1 libxkbcommon0 libxrender1 \
