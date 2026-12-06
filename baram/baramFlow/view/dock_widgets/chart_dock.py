@@ -52,7 +52,9 @@ class ChartView(QWidget):
         layout.setContentsMargins(QMargins(40, 40, 40, 40))
         layout.addWidget(self._chart)
 
-        self.setStyleSheet('background-color: white')
+        # No background colour here: it used to be hardcoded white, which left a
+        # light strip behind a dark chart. The chart paints its own themed canvas
+        # and the surrounding surface comes from the application palette.
 
     def _connectSignalsSlots(self):
         self._solverInfoManager.residualsUpdated.connect(self._updated)

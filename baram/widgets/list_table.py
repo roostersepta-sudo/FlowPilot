@@ -3,7 +3,7 @@
 
 from PySide6.QtWidgets import QFrame, QGridLayout, QWidget, QLabel
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QIcon, QPalette
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPalette
 
 from widgets.flat_push_button import FlatPushButton
 
@@ -71,9 +71,17 @@ class ListTable(QFrame):
 
         self._items = {}
 
-    def setBackgroundColor(self, color=Qt.GlobalColor.white):
+    def setBackgroundColor(self, color: QColor | None = None):
+        """Fill with the theme's list background.
+
+        ``color`` used to default to white, which painted a light block into the
+        dark theme; ``None`` means "use the palette", keeping the table reading
+        as part of the surrounding surface.
+        """
         palette = QPalette()
-        palette.setColor(QPalette.ColorRole.Window, color)
+        palette.setColor(QPalette.ColorRole.Window,
+                         color if color is not None
+                         else QGuiApplication.palette().color(QPalette.ColorRole.Base))
         self.setAutoFillBackground(True)
         self.setPalette(palette)
 

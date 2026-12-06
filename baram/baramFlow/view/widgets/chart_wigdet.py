@@ -17,11 +17,12 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QMenu
 from pyqtgraph import AxisItem
 from pyqtgraph.graphicsItems.PlotDataItem import PlotDataItem
 
+from widgets.chart_style import chartAxisText, chartBackground, chartSeriesColors
 from widgets.simple_sheet_dialog import SimpleSheetDialog
 
 SIDE_MARGIN = 0.05  # 5% margin between line end and right axis
 
-COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf']
+COLORS = chartSeriesColors()  # theme-aware; see widgets/chart_style.py
 
 
 class MajorOnlyAxisItem(AxisItem):
@@ -57,7 +58,7 @@ class ChartWidget(QWidget):
         self.clear()
 
     def setTitle(self, title):
-        self._chart.setTitle(title, color='#5f5f5f', size='12pt')
+        self._chart.setTitle(title, color=chartAxisText(), size='12pt')
         self._title = title
 
     def logScaleOn(self):
@@ -126,21 +127,6 @@ class ChartWidget(QWidget):
 
     def _showContextMenu(self, position):
         menu = QMenu(self._chart)
-        menu.setStyleSheet('''
-            QMenu {
-                background-color: white;
-                border: 1px solid #cccccc;
-                padding: 2px;
-            }
-            QMenu::item {
-                color: #5f5f5f;
-                background-color: transparent;
-            }
-            QMenu::item:selected {
-                background-color: #0078d7;
-                color: white;
-            }
-        ''')
 
         action = menu.addAction('Export Data')
         action.triggered.connect(self._onExportData)
@@ -213,7 +199,7 @@ class ChartWidget(QWidget):
         self._data = None
         self._lines = {}
 
-        self._chart = WheelPlotWidget(enableMenu=False, background='w')
+        self._chart = WheelPlotWidget(enableMenu=False, background=chartBackground())
 
         self._chart.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._chart.customContextMenuRequested.connect(self._showContextMenu)
@@ -221,8 +207,10 @@ class ChartWidget(QWidget):
         plotItem: pg.PlotItem = self._chart.getPlotItem()
         plotItem.layout.setContentsMargins(10, 10, 30, 10)
         plotItem.setAxisItems({
-            'left': MajorOnlyAxisItem('left', textPen='#5f5f5f', tickPen={'style': Qt.PenStyle.DashLine}),
-            'bottom': MajorOnlyAxisItem('bottom', textPen='#5f5f5f', tickPen={'style': Qt.PenStyle.DashLine})
+            'left': MajorOnlyAxisItem('left', textPen=chartAxisText(),
+                                      tickPen={'color': chartAxisText(), 'style': Qt.PenStyle.DashLine}),
+            'bottom': MajorOnlyAxisItem('bottom', textPen=chartAxisText(),
+                                        tickPen={'color': chartAxisText(), 'style': Qt.PenStyle.DashLine})
         })
         font = QFont()
         font.setPointSize(10)
@@ -231,17 +219,20 @@ class ChartWidget(QWidget):
 
         plotItem.setMouseEnabled(False, False)
         plotItem.setDefaultPadding(0)  # Padding is handled manually to set it asymmetrically
-        plotItem.getViewBox().setBorder('k')
-        plotItem.showGrid(True, True)
+        plotItem.getViewBox().setBorder(chartAxisText())
+        plotItem.showGrid(True, True, alpha=0.25)
         plotItem.hideButtons()
 
-        legend = pg.LegendItem(offset=(70, 60), horSpacing=5, labelTextColor='#5f5f5f', labelTextSize='10pt', pen='lightGray', brush='w')  # Chart Title has a height of 30
+        # Chart title has a height of 30, hence the y offset.
+        legend = pg.LegendItem(offset=(70, 60), horSpacing=5, labelTextColor=chartAxisText(),
+                               labelTextSize='10pt', pen=chartAxisText(),
+                               brush=chartBackground())
         legend.setZValue(1)  # Raise LegendItem over Grid (Z-Value of Grid is 0.5)
         legend.setParentItem(plotItem)
 
         plotItem.legend = legend
 
-        self._chart.setTitle(self._title, color='#5f5f5f', size='12pt')
+        self._chart.setTitle(self._title, color=chartAxisText(), size='12pt')
         self._chart.setLogMode(False, self._logScale)
         self._chart.setXRange(0, self._width)
         self._chart.onScroll.connect(self._onScroll)

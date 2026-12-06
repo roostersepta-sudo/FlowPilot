@@ -3,7 +3,6 @@
 
 import qasync
 from PySide6.QtCore import Qt, QCoreApplication, QEvent, QMargins
-from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QWidget, QScrollArea, QVBoxLayout
 from PySide6QtAds import CDockWidget
 
@@ -113,10 +112,8 @@ class MonitorView(QWidget):
         chart.setFixedSize(500, 300)
         chart.layout().setContentsMargins(QMargins(15, 10, 15, 15))
 
-        pal = QPalette()
-        pal.setColor(QPalette.ColorRole.Window, Qt.GlobalColor.white)
-        chart.setAutoFillBackground(True)
-        chart.setPalette(pal)
+        # No palette override: forcing white here leaves the chart's own
+        # (theme-coloured) canvas sitting on a light rectangle.
 
         self._chartsLayout.addWidget(chart)
 
