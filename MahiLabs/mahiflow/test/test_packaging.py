@@ -272,3 +272,69 @@ def test_workflow_version_step_actually_outputs_a_version():
         assert match, f'no version was written to GITHUB_OUTPUT: {written!r}'
         assert re.fullmatch(r'\d+\.\d+\.\d+', match.group(1)), (
             f'the version step produced {match.group(1)!r}, which is not a release version')
+
+
+# --------------------------------------------------------------------------- #
+# Everything the build needs must be committed
+# --------------------------------------------------------------------------- #
+
+def test_build_inputs_are_not_gitignored():
+    """Every file the release build reads has to be in the repository.
+
+    A spec that exists on the developer's disk but not in git produces a CI
+    failure reading "Spec file not found", which looks like a path bug. It cost
+    three CI runs to find, because *.spec is gitignored by default and the tests
+    read from disk rather than from the index.
+    """
+    import subprocess
+
+    root = MAHI.parent
+    inputs = [
+        'MahiLabs/packaging/MahiFlow.spec',
+        'MahiLabs/packaging/MahiMesh.spec',
+        'MahiLabs/packaging/build_linux.sh',
+        'MahiLabs/packaging/build_windows.ps1',
+        'MahiLabs/packaging/FlowPilot.iss',
+        'MahiLabs/packaging/FlowPilot.wxs',
+        'MahiLabs/tools/verify_bundle.py',
+        'MahiLabs/__main_mahiflow__.py',
+        'MahiLabs/__main_mahimesh__.py',
+        '.github/workflows/release.yml',
+    ]
+
+    result = subprocess.run(['git', 'check-ignore', '--stdin'],
+                            input='\n'.join(inputs), capture_output=True,
+                            text=True, cwd=root)
+    if result.returncode not in (0, 1):
+        pytest.skip('not a git checkout')
+
+    ignored = [line for line in result.stdout.splitlines() if line.strip()]
+    assert not ignored, (
+        'these build inputs are gitignored and would be missing in CI: '
+        + ', '.join(ignored))
+
+
+def test_build_inputs_are_tracked_by_git():
+    """Being present is not enough — a new file must also be added."""
+    import subprocess
+
+    root = MAHI.parent
+    inputs = [
+        'MahiLabs/packaging/MahiFlow.spec',
+        'MahiLabs/packaging/MahiMesh.spec',
+        'MahiLabs/packaging/build_linux.sh',
+        'MahiLabs/packaging/build_windows.ps1',
+        'MahiLabs/packaging/FlowPilot.iss',
+        'MahiLabs/packaging/FlowPilot.wxs',
+        'MahiLabs/tools/verify_bundle.py',
+        '.github/workflows/release.yml',
+    ]
+
+    result = subprocess.run(['git', 'ls-files', '--error-unmatch'] + inputs,
+                            capture_output=True, text=True, cwd=root)
+    if 'not a git repository' in result.stderr:
+        pytest.skip('not a git checkout')
+
+    assert result.returncode == 0, (
+        'these build inputs are not tracked by git and would be absent in CI: '
+        + result.stderr.strip())
