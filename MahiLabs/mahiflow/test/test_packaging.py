@@ -121,7 +121,9 @@ def test_verifier_expects_the_right_packages_per_application():
 
     assert 'mahiflow' in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']
     assert 'mahiflow' not in verify_bundle.REQUIRED_MODULES_BY_APP['MahiMesh']
-    assert 'vtkmodules' in verify_bundle.REQUIRED_MODULES_BY_APP['MahiMesh']
+    # Packages with shared libraries are checked separately, and both need them.
+    assert 'vtkmodules' in verify_bundle.REQUIRED_BINARY_PACKAGES
+    assert 'PySide6QtAds' in verify_bundle.REQUIRED_BINARY_PACKAGES
 
 
 # --------------------------------------------------------------------------- #
@@ -197,14 +199,15 @@ def test_verifier_accepts_a_complete_bundle(tmp_path):
     bundle = tmp_path / 'MahiFlow'
     internal = bundle / '_internal'
     internal.mkdir(parents=True)
-    (bundle / 'mahiflow').write_text('binary')
-    (internal / 'resource_rc.py').write_text('# compiled resources')
-    for module in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']:
+    _write_carchive(bundle / 'mahiflow',
+                    ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
+                     'mahimesh.main', 'widgets.x', 'flowpilot.api'])
+    # Packages that ship shared libraries appear as directories.
+    for module in verify_bundle.REQUIRED_BINARY_PACKAGES:
         (internal / module).mkdir()
     plugins = internal / 'PySide6' / 'plugins' / 'platforms'
     plugins.mkdir(parents=True)
     (plugins / 'libqxcb.so').write_text('plugin')
-    (internal / 'ionicons_stub').write_text('icon')
 
     assert verify_bundle.verify(bundle, 'linux') == 0
 
@@ -219,8 +222,9 @@ def test_verifier_detects_a_missing_platform_plugin(tmp_path):
     internal.mkdir(parents=True)
     (bundle / 'mahiflow').write_text('binary')
     (internal / 'resource_rc.py').write_text('# compiled resources')
-    for module in verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow']:
-        (internal / module).mkdir()
+    _write_carchive(bundle / 'mahiflow',
+                    ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
+                     'mahimesh.main', 'widgets.x', 'flowpilot.api'])
     (internal / 'ionicons_stub').write_text('icon')
 
     assert verify_bundle.verify(bundle, 'linux') == 1
@@ -356,3 +360,90 @@ def test_build_inputs_are_tracked_by_git():
     assert result.returncode == 0, (
         'these build inputs are not tracked by git and would be absent in CI: '
         + result.stderr.strip())
+
+
+# --------------------------------------------------------------------------- #
+# The verifier must read a real PyInstaller archive, not a diagram of one
+# --------------------------------------------------------------------------- #
+
+def _write_carchive(path, module_names):
+    """Write a genuine CArchive using PyInstaller's own writer.
+
+    Synthetic directories hid the bug this guards: the first version of the
+    archive reader applied an arbitrary size filter and returned nothing, so
+    every pure-Python package looked missing.
+    """
+    import importlib.util
+    import marshal
+    import struct
+
+    from PyInstaller.archive.writers import CArchiveWriter
+
+    entries = []
+    for name in module_names:
+        source = path.parent / f'{name.replace(".", "_")}.pyc'
+        code = compile(f'{name} = 1\n', name, 'exec')
+        with open(source, 'wb') as handle:
+            handle.write(importlib.util.MAGIC_NUMBER)
+            for chunk in (0, 0, 0):
+                handle.write(struct.pack('<I', chunk))
+            marshal.dump(code, handle)
+        entries.append((name, str(source), False, 'M'))
+
+    CArchiveWriter(str(path), entries, 'libpython3.11.so.1.0')
+
+
+@pytest.mark.parametrize('names', [
+    ['resource_rc', 'libmahi.__init__', 'mahiflow.main', 'mahimesh.main',
+     'widgets.x', 'flowpilot.api'],
+    ['libmahi.__init__', 'mahimesh.main'],
+])
+def test_verifier_reads_modules_out_of_a_real_archive(tmp_path, names):
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    bundle.mkdir()
+    _write_carchive(bundle / 'mahiflow', names)
+
+    found = verify_bundle._module_names_in_archive(bundle)
+    expected = {n.split('.')[0] for n in names}
+    assert found == expected, f'read {sorted(found)}, expected {sorted(expected)}'
+
+
+def test_verifier_accepts_a_bundle_whose_modules_live_in_the_archive(tmp_path):
+    """Directories are not the only valid layout, and for pure-Python packages
+    they are not the layout PyInstaller produces at all."""
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    internal = bundle / '_internal'
+    internal.mkdir(parents=True)
+
+    _write_carchive(bundle / 'mahiflow',
+                    ['resource_rc', 'libmahi.__init__', 'mahiflow.main',
+                     'mahimesh.main', 'widgets.x', 'flowpilot.api'])
+
+    # Only the packages that genuinely ship shared libraries appear as folders.
+    for module in verify_bundle.REQUIRED_BINARY_PACKAGES:
+        (internal / module).mkdir()
+    plugins = internal / 'PySide6' / 'plugins' / 'platforms'
+    plugins.mkdir(parents=True)
+    (plugins / 'libqxcb.so').write_text('plugin')
+
+    assert verify_bundle.verify(bundle, 'linux') == 0
+
+
+def test_verifier_still_rejects_a_bundle_missing_a_module_in_the_archive(tmp_path):
+    import verify_bundle
+
+    bundle = tmp_path / 'MahiFlow'
+    internal = bundle / '_internal'
+    internal.mkdir(parents=True)
+    _write_carchive(bundle / 'mahiflow', ['resource_rc', 'libmahi.__init__'])
+    for module in verify_bundle.REQUIRED_BINARY_PACKAGES:
+        (internal / module).mkdir()
+    plugins = internal / 'PySide6' / 'plugins' / 'platforms'
+    plugins.mkdir(parents=True)
+    (plugins / 'libqxcb.so').write_text('plugin')
+
+    assert verify_bundle.verify(bundle, 'linux') == 1
