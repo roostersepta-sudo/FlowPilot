@@ -1087,10 +1087,10 @@ def _version_11(root: etree.Element, path):
             fieldCodeName = 'Velocity'
             fieldComponent = '8'
         elif fieldCodeName == 'material':
-            if root.find('/models/multiphaseModels/model', namespaces=_nsmap).text != 'off':
+            if root.find('./models/multiphaseModels/model', namespaces=_nsmap).text != 'off':
                 fieldCategory = 'phase'
                 fieldCodeName = fieldID
-            elif root.find('/models/speciesModels', namespaces=_nsmap).text == 'on':
+            elif root.find('./models/speciesModels', namespaces=_nsmap).text == 'on':
                 fieldCategory = 'specie'
                 fieldCodeName = fieldID
         elif fieldCodeName == 'scalar':

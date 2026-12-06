@@ -67,6 +67,21 @@ def destroy():
     __instance = None
 
 
+def _relative(xpath: str) -> str:
+    """Rewrite a configuration path so lxml's root-element handling is explicit.
+
+    Callers write '/general/solverType'. lxml treats a leading '/' as an
+    absolute path that currently ignores the root element, warns, and will
+    change the behaviour. Every path here is relative to <configuration>, so
+    make it explicit and keep the meaning stable.
+    """
+    if xpath.startswith('//'):
+        return xpath
+    if xpath.startswith('/'):
+        return '.' + xpath
+    return xpath
+
+
 class _CoreDB(object):
     CONFIGURATION_ROOT = 'configurations'
     XSD_PATH = f'{CONFIGURATION_ROOT}/mahi.cfg.xsd'
@@ -135,7 +150,7 @@ class _CoreDB(object):
         Raises:
             LookupError: Less or more than one item are matched, or attribute not found
         """
-        elements = self._xmlTree.findall(xpath, namespaces=nsmap)
+        elements = self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
         if len(elements) != 1:
             raise LookupError
 
@@ -162,7 +177,7 @@ class _CoreDB(object):
         Raises:
             LookupError: Less or more than one item are matched, or attribute not found
         """
-        elements = self._xmlTree.findall(xpath, namespaces=nsmap)
+        elements = self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
         if len(elements) != 1:
             raise LookupError
 
@@ -424,7 +439,7 @@ class _CoreDB(object):
         if not isinstance(value, dict):
             raise ValueError
 
-        elements = self._xmlTree.findall(xpath, namespaces=nsmap)
+        elements = self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
         if len(elements) != 1:
             raise LookupError
 
@@ -476,7 +491,7 @@ class _CoreDB(object):
 
             return data
 
-        elements = self._xmlTree.findall(xpath, namespaces=nsmap)
+        elements = self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
         if len(elements) != 1:
             raise LookupError
 
@@ -500,7 +515,7 @@ class _CoreDB(object):
         return text
 
     def getRegions(self) -> list[str]:
-        elements = self._xmlTree.findall(f'/regions/region', namespaces=nsmap)
+        elements = self._xmlTree.findall(f'./regions/region', namespaces=nsmap)
         regions = [e.find('name', namespaces=nsmap).text for e in elements]
         if len(regions) == 1 and regions[0] is None:
             self.setValue('/regions/region/name', '')
@@ -509,11 +524,11 @@ class _CoreDB(object):
         return regions
 
     def clearRegions(self):
-        parent = self._xmlTree.find('/regions', namespaces=nsmap)
+        parent = self._xmlTree.find('./regions', namespaces=nsmap)
         parent.clear()
 
     def addCellZone(self, rname: str, zname: str) -> int:
-        zone = self._xmlTree.find(f'/regions/region[name="{rname}"]/cellZones/cellZone[name="{zname}"]', namespaces=nsmap)
+        zone = self._xmlTree.find(f'./regions/region[name="{rname}"]/cellZones/cellZone[name="{zname}"]', namespaces=nsmap)
 
         if zone is not None:
             raise FileExistsError
@@ -527,7 +542,7 @@ class _CoreDB(object):
             raise OverflowError
 
         # 'region' cannot be None because zoneTree lookup above succeeded
-        cellZones = self._xmlTree.find(f'/regions/region[name="{rname}"]/cellZones', namespaces=nsmap)
+        cellZones = self._xmlTree.find(f'./regions/region[name="{rname}"]/cellZones', namespaces=nsmap)
 
         zoneTree = etree.parse(resource.file(self.CELL_ZONE_PATH), self._xmlParser)
         zone = zoneTree.getroot()
@@ -543,16 +558,16 @@ class _CoreDB(object):
         return index
 
     def getCellZones(self, rname: str) -> list[tuple[int, str]]:
-        elements = self._xmlTree.findall(f'/regions/region[name="{rname}"]/cellZones/cellZone', namespaces=nsmap)
+        elements = self._xmlTree.findall(f'./regions/region[name="{rname}"]/cellZones/cellZone', namespaces=nsmap)
         return [(int(e.attrib['czid']), e.find('name', namespaces=nsmap).text) for e in elements]
 
     def getCellZonesByType(self, rname: str, zoneType: str) -> list[int]:
-        elements = self._xmlTree.findall(f'/regions/region[name="{rname}"]/cellZones/cellZone[zoneType="{zoneType}"]',
+        elements = self._xmlTree.findall(f'./regions/region[name="{rname}"]/cellZones/cellZone[zoneType="{zoneType}"]',
                                          namespaces=nsmap)
         return [e.attrib['czid'] for e in elements]
 
     def addBoundaryCondition(self, rname: str, bname: str, geometricalType: str, physicalType: str) -> int:
-        bc = self._xmlTree.find(f'/regions/region[name="{rname}"]/boundaryConditions/boundaryCondition[name="{bname}"]',
+        bc = self._xmlTree.find(f'./regions/region[name="{rname}"]/boundaryConditions/boundaryCondition[name="{bname}"]',
                                 namespaces=nsmap)
 
         if bc is not None:
@@ -566,7 +581,7 @@ class _CoreDB(object):
         else:
             raise OverflowError
 
-        parent = self._xmlTree.find(f'/regions/region[name="{rname}"]/boundaryConditions', namespaces=nsmap)
+        parent = self._xmlTree.find(f'./regions/region[name="{rname}"]/boundaryConditions', namespaces=nsmap)
 
         bcTree = etree.parse(resource.file(self.BOUNDARY_CONDITION_PATH), self._xmlParser)
         bc = bcTree.getroot()
@@ -612,11 +627,11 @@ class _CoreDB(object):
         old.getparent().replace(old, new)
 
     def hasMesh(self):
-        return True if self._xmlTree.findall(f'/regions/region', namespaces=nsmap) else False
+        return True if self._xmlTree.findall(f'./regions/region', namespaces=nsmap) else False
 
     def getBatchParameters(self):
         parameters = {}
-        for e in self._xmlTree.findall('/runCalculation/batch/parameters/parameter', namespaces=nsmap):
+        for e in self._xmlTree.findall('./runCalculation/batch/parameters/parameter', namespaces=nsmap):
             name = e.find('name', namespaces=nsmap).text
             parameters[name] = {'value': e.find('value', namespaces=nsmap).text, 'usages': 0}
 
@@ -627,11 +642,11 @@ class _CoreDB(object):
 
     def getBatchDefaults(self):
         return {e.find('name', namespaces=nsmap).text: e.find('value', namespaces=nsmap).text
-                for e in self._xmlTree.findall('/runCalculation/batch/parameters/parameter', namespaces=nsmap)}
+                for e in self._xmlTree.findall('./runCalculation/batch/parameters/parameter', namespaces=nsmap)}
 
     def getSurfaceTensions(self, rname):
         xpath = f'/regions/region[name="{rname}"]/phaseInteractions/surfaceTensions/surfaceTension'
-        elements = self._xmlTree.findall(xpath, namespaces=nsmap)
+        elements = self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
 
         surfaceTensions = []
         for e in elements:
@@ -642,12 +657,12 @@ class _CoreDB(object):
         return surfaceTensions
 
     def getUserDefinedScalars(self):
-        elements = self._xmlTree.findall(f'/models/userDefinedScalars/scalar', namespaces=nsmap)
+        elements = self._xmlTree.findall(f'./models/userDefinedScalars/scalar', namespaces=nsmap)
         return [(int(e.attrib['scalarID']), e.find('fieldName', namespaces=nsmap).text)
                 for e in elements if e.attrib['scalarID'] != '0']
 
     def getUserDefinedScalarsInRegion(self, rname):
-        elements = self._xmlTree.findall(f'/models/userDefinedScalars/scalar[region="{rname}"]', namespaces=nsmap)
+        elements = self._xmlTree.findall(f'./models/userDefinedScalars/scalar[region="{rname}"]', namespaces=nsmap)
         return [(int(e.attrib['scalarID']), e.find('fieldName', namespaces=nsmap).text)
                 for e in elements if e.attrib['scalarID'] != '0']
 
@@ -788,14 +803,14 @@ class _CoreDB(object):
         self._configCountAtSave = self._configCount
 
     def getElement(self, xpath):
-        element = self._xmlTree.find(xpath, namespaces=nsmap)
+        element = self._xmlTree.find(_relative(xpath), namespaces=nsmap)
         if element is None:
             raise LookupError
 
         return element
 
     def getElements(self, xpath):
-        return self._xmlTree.findall(xpath, namespaces=nsmap)
+        return self._xmlTree.findall(_relative(xpath), namespaces=nsmap)
 
     def increaseConfigCount(self):
         try:
