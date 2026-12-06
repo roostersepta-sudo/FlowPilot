@@ -10,6 +10,7 @@ workflow uploads but the build script never writes.
 
 import re
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -489,3 +490,63 @@ def test_verifier_still_rejects_a_bundle_missing_a_module_in_the_archive(tmp_pat
     (plugins / 'libqxcb.so').write_text('plugin')
 
     assert verify_bundle.verify(bundle, 'linux') == 1
+
+
+def test_verifier_reads_the_payload_inside_a_tarball(tmp_path):
+    """A release tarball must be judged by what is inside it, not by its file list.
+
+    The modules live inside the executable inside the archive, so a verifier
+    that only lists tar members rejects every correct Linux artifact. Extract
+    and check, the same way a directory is checked.
+    """
+    import verify_bundle
+
+    root = tmp_path / 'FlowPilot-0.1.0'
+    app = root / 'MahiFlow'
+    (app / '_internal').mkdir(parents=True)
+    _write_frozen_executable(
+        app / 'mahiflow',
+        ['resource_rc', 'libmahi', 'mahiflow', 'widgets', 'flowpilot'],
+        bootloader_bytes=4000)
+    for binary_package in verify_bundle.REQUIRED_BINARY_PACKAGES:
+        (app / '_internal' / binary_package).mkdir()
+    plugins = app / '_internal' / 'PySide6' / 'plugins' / 'platforms'
+    plugins.mkdir(parents=True)
+    (plugins / 'libqxcb.so').write_text('plugin')
+
+    tarball = tmp_path / 'FlowPilot-0.1.0-linux-x86_64.tar.gz'
+    with tarfile.open(tarball, 'w:gz') as archive:
+        archive.add(root, arcname=root.name)
+
+    report = verify_bundle.Report()
+    verify_bundle._check_tree(
+        report, 'MahiFlow', verify_bundle._names_in(app),
+        verify_bundle._module_names_in_archive(app), 'linux')
+    assert not report.failures, report.failures
+
+    assert verify_bundle.verify(tarball, 'linux') == 0
+
+
+def test_the_executable_filename_does_not_satisfy_a_module_check(tmp_path):
+    """A frozen executable must not prove a package is present by its own name.
+
+    The MahiMesh executable is called `mahimesh`, so a bundle built without the
+    mahimesh package passes any check that only looks at file names.
+    """
+    import verify_bundle
+
+    app = tmp_path / 'MahiMesh' / '_internal'
+    app.mkdir(parents=True)
+    _write_frozen_executable(
+        tmp_path / 'MahiMesh' / 'mahimesh', ['libmahi', 'widgets'],
+        bootloader_bytes=4000)
+    for binary_package in verify_bundle.REQUIRED_BINARY_PACKAGES:
+        (app / binary_package).mkdir()
+
+    report = verify_bundle.Report()
+    verify_bundle._check_tree(
+        report, 'MahiMesh', verify_bundle._names_in(tmp_path / 'MahiMesh'),
+        verify_bundle._module_names_in_archive(tmp_path / 'MahiMesh'), 'linux')
+
+    messages = ' '.join(message for message, _ in report.failures)
+    assert 'module mahimesh is missing' in messages

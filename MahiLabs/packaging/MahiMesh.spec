@@ -21,6 +21,9 @@ APP_ICON = ROOT / 'resources' / 'mahimesh.ico'
 PNG_ICON = ROOT / 'resources' / 'mahimesh_256.png'
 
 hiddenimports = []
+# Imported by name from generated *_ui.py modules and from main, so static
+# analysis misses it. Without it the app starts with no icons or styles.
+hiddenimports += ['resource_rc']
 for package in ('mahimesh', 'widgets', 'libmahi'):
     hiddenimports += collect_submodules(package)
 
