@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import qasync
-from PySide6.QtCore import QFile, QTextStream, QIODevice
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 # To render SVG files.
@@ -23,6 +22,7 @@ import resource_rc
 
 from app_properties import flowAppProperties
 from libbaram.mpi import checkMPI, MPIStatus, MPI_PREFIX
+from libbaram.theme import apply_theme
 from libbaram.process import getAvailablePhysicalCores
 
 from analytics import Analytics
@@ -117,11 +117,7 @@ def main():
 
     loop.set_exception_handler(loop_exception)
 
-    file = QFile(u":/ElegantDark.qss")
-    file.open(QIODevice.ReadOnly | QIODevice.Text)
-    stream = QTextStream(file)
-
-    #app.setStyleSheet(app.styleSheet() + '\n' + stream.readAll())
+    apply_theme(application)
 
     initializeBaramPresetColorSchemes()
 

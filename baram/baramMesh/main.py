@@ -20,6 +20,7 @@ import resource_rc
 
 from app_properties import meshAppProperties
 from libbaram.mpi import checkMPI, MPIStatus, MPI_PREFIX
+from libbaram.theme import apply_theme
 from libbaram.process import getAvailablePhysicalCores
 
 from analytics import Analytics
@@ -97,6 +98,8 @@ def main():
     asyncio.set_event_loop(loop)
 
     loop.set_exception_handler(loop_exception)
+
+    apply_theme(application)
 
     app.applyLanguage()
 
