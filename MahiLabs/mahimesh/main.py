@@ -59,6 +59,34 @@ def loop_exception(loop, context):
     loop.stop()
 
 
+
+def _themeFromCommandLine():
+    """``--theme light|dark`` overrides the stored preference for this run.
+
+    Parsed by hand rather than with argparse: the application already treats
+    ``sys.argv[1]`` as a case path, and argparse would reject it as an unknown
+    positional argument.
+    """
+    for index, argument in enumerate(sys.argv[1:], start=1):
+        value = None
+        if argument == '--theme' and index + 1 < len(sys.argv):
+            value = sys.argv[index + 1]
+        elif argument.startswith('--theme='):
+            value = argument.split('=', 1)[1]
+
+        if value is None:
+            continue
+
+        # Leave nothing behind for the case-path logic or Qt to trip over.
+        del sys.argv[index:index + 2 if argument == '--theme' else index + 1]
+
+        if value not in ('dark', 'light'):
+            raise SystemExit(f'--theme must be dark or light, not {value!r}')
+        return value
+
+    return None
+
+
 def main():
     application = QApplication(sys.argv)
 
@@ -99,7 +127,8 @@ def main():
 
     loop.set_exception_handler(loop_exception)
 
-    apply_theme(application)
+    theme = _themeFromCommandLine() or app.settings.getTheme()
+    apply_theme(application, theme)
 
     app.applyLanguage()
 

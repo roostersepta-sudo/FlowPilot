@@ -1,6 +1,7 @@
 <RCC>
   <qresource prefix="/">
     <file alias="ElegantDark.qss">resources/ElegantDark.qss</file>
+    <file alias="ElegantLight.qss">resources/ElegantLight.qss</file>
   </qresource>
   <qresource prefix="images">
     <file alias="toggle_off">resources/images/toggle_off.svg</file>

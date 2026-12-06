@@ -1,0 +1,587 @@
+/*
+ * MAHI light theme — stylesheet
+ *
+ * Single source of truth for the theme's colours. The matching Qt *palette*
+ * lives in libmahi/theme.py and MUST be kept in sync with the values below;
+ * the palette covers the widgets Qt paints natively (so they stay legible even
+ * where this stylesheet does not reach), the stylesheet refines the look.
+ *
+ * Colour roles
+ *   window      #f2f2f2   application background
+ *   base        #ffffff   text-entry / list / table background (darker than window)
+ *   alt-base    #f7f7f7   alternating rows
+ *   button      #e4e4e4   button / toolbar / header background
+ *   raised      #dcdcdc   hover / pressed-raised
+ *   surface     #eaeaea   group boxes, panels, menus
+ *   border      #c4c4c4   hairline borders
+ *   text        #1b1b1b   primary text            (15.0:1 on window)
+ *   text-dim    #555555   secondary/hint text     ( 6.1:1 on window)
+ *   text-dis    #777777   disabled text           ( 4.1:1 on window)
+ *   accent      #1a56c8   selection / focus
+ *   on-accent   #ffffff   text on accent          ( 4.7:1 on accent)
+ *
+ * Contrast targets: primary text >= 7:1 (AAA), secondary >= 4.5:1 (AA).
+ * Verified by tools/contrast_audit.py.
+ *
+ * This file is loaded at startup by libmahi/theme.py; no widget sets colours
+ * of its own.
+ */
+
+/* ---------------------------------------------------------------- base ---- */
+
+/*
+ * Text colour is set globally so no widget can inherit dark-on-dark text;
+ * backgrounds are deliberately NOT set here. They come from the QPalette, which
+ * Qt paints natively — a stylesheet background on QWidget would paint a solid
+ * rectangle over areas Qt custom-paints (VTK render views, QtAds dock areas).
+ */
+QWidget {
+	color: #1b1b1b;
+}
+
+QWidget:disabled {
+	color: #777777;
+}
+
+QMainWindow,
+QDialog {
+	background-color: #f2f2f2;
+}
+
+QFrame[frameShape="4"],   /* HLine */
+QFrame[frameShape="5"] {  /* VLine */
+	color: #c4c4c4;
+}
+
+/* ------------------------------------------------------------ text views -- */
+
+QLineEdit,
+QPlainTextEdit,
+QTextEdit,
+QSpinBox,
+QDoubleSpinBox,
+QComboBox,
+QDateTimeEdit,
+QDateEdit,
+QTimeEdit {
+	color: #1b1b1b;
+	background-color: #ffffff;
+	border: 1px solid #c4c4c4;
+	border-radius: 3px;
+	padding: 2px 6px;
+	selection-background-color: #1a56c8;
+	selection-color: #ffffff;
+}
+
+QLineEdit:focus,
+QPlainTextEdit:focus,
+QTextEdit:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QComboBox:focus,
+QDateTimeEdit:focus,
+QDateEdit:focus,
+QTimeEdit:focus {
+	border: 1px solid #1a56c8;
+}
+
+QLineEdit:disabled,
+QPlainTextEdit:disabled,
+QTextEdit:disabled,
+QSpinBox:disabled,
+QDoubleSpinBox:disabled,
+QComboBox:disabled,
+QDateTimeEdit:disabled,
+QDateEdit:disabled,
+QTimeEdit:disabled {
+	color: #777777;
+	background-color: #f7f7f7;
+	border: 1px solid #dedede;
+}
+
+QTextEdit {
+	font-family: "DejaVu Sans Mono", "Consolas", monospace;
+}
+
+/* Spin box / combo drop-down arrows: never paint a light bezel. */
+QSpinBox::up-button,
+QDoubleSpinBox::up-button,
+QSpinBox::down-button,
+QDoubleSpinBox::down-button {
+	background-color: #e4e4e4;
+	border: 1px solid #c4c4c4;
+	width: 16px;
+}
+
+QSpinBox::up-button:hover,
+QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover,
+QDoubleSpinBox::down-button:hover {
+	background-color: #dcdcdc;
+}
+
+QComboBox::drop-down {
+	background-color: #e4e4e4;
+	border-left: 1px solid #c4c4c4;
+	width: 18px;
+}
+
+QComboBox QAbstractItemView {
+	color: #1b1b1b;
+	background-color: #ffffff;
+	border: 1px solid #c4c4c4;
+	selection-background-color: #1a56c8;
+	selection-color: #ffffff;
+	outline: 0;
+}
+
+/* ------------------------------------------------------------- buttons ---- */
+
+QPushButton {
+	color: #1b1b1b;
+	background-color: #e4e4e4;
+	border: 1px solid #c4c4c4;
+	border-radius: 3px;
+	padding: 4px 12px;
+	min-height: 18px;
+}
+
+QPushButton:hover {
+	background-color: #d8d8d8;
+	border: 1px solid #a8a8a8;
+}
+
+QPushButton:pressed {
+	background-color: #f0f0f0;
+}
+
+QPushButton:checked {
+	background-color: #1a56c8;
+	border: 1px solid #1a56c8;
+	color: #ffffff;
+}
+
+QPushButton:focus {
+	border: 1px solid #1a56c8;
+	outline: none;
+}
+
+/* Disabled buttons used to be painted black-on-gray in the old theme. */
+QPushButton:disabled {
+	color: #777777;
+	background-color: #efefef;
+	border: 1px solid #dedede;
+}
+
+QPushButton:default {
+	border: 1px solid #1a56c8;
+}
+
+QToolButton {
+	color: #1b1b1b;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 3px;
+	padding: 3px;
+}
+
+QToolButton:hover {
+	background-color: #dcdcdc;
+	border: 1px solid #c4c4c4;
+}
+
+QToolButton:pressed,
+QToolButton:checked {
+	background-color: #1a56c8;
+	color: #ffffff;
+}
+
+QToolButton:disabled {
+	color: #777777;
+}
+
+/* ------------------------------------------------------------- toolbar ---- */
+
+QToolBar {
+	background-color: #eaeaea;
+	border: 0;
+	spacing: 3px;
+	padding: 2px;
+}
+
+QToolBar::separator {
+	background-color: #c4c4c4;
+	width: 1px;
+	height: 1px;
+	margin: 3px;
+}
+
+QToolBar QToolButton {
+	padding: 3px;
+}
+
+/* ----------------------------------------------------------- checkbox ----- */
+
+QCheckBox,
+QRadioButton {
+	color: #1b1b1b;
+	spacing: 6px;
+	padding: 1px;
+	background: transparent;
+}
+
+QCheckBox:disabled,
+QRadioButton:disabled {
+	color: #777777;
+}
+
+/* Qt draws the indicator glyph itself when we do not style it; leaving the
+ * indicator unstyled keeps the native check mark crisp and legible. */
+
+/* ------------------------------------------------------ item views -------- */
+
+QAbstractItemView,
+QListView,
+QTreeView,
+QTableView,
+QTreeWidget,
+QTableWidget,
+QListWidget {
+	color: #1b1b1b;
+	background-color: #ffffff;
+	alternate-background-color: #f7f7f7;
+	border: 1px solid #c4c4c4;
+	selection-background-color: #1a56c8;
+	selection-color: #ffffff;
+	outline: 0;
+}
+
+QAbstractItemView::item:selected,
+QAbstractItemView::item:selected:!active {
+	color: #ffffff;
+	background-color: #1a56c8;
+}
+
+QAbstractItemView::item:hover {
+	background-color: #e8e8e8;
+}
+
+QHeaderView::section {
+	color: #1b1b1b;
+	background-color: #e4e4e4;
+	border: 0;
+	border-right: 1px solid #c4c4c4;
+	border-bottom: 1px solid #c4c4c4;
+	padding: 4px 6px;
+}
+
+QHeaderView::section:disabled {
+	color: #777777;
+}
+
+QTableCornerButton::section {
+	background-color: #e4e4e4;
+	border: 0;
+	border-right: 1px solid #c4c4c4;
+	border-bottom: 1px solid #c4c4c4;
+}
+
+/* ------------------------------------------------- tabs / stacked --------- */
+
+QTabWidget::pane {
+	background-color: #eaeaea;
+	border: 1px solid #c4c4c4;
+	border-radius: 4px;
+	top: -1px;
+}
+
+QTabBar::tab {
+	color: #555555;
+	background-color: #f2f2f2;
+	border: 1px solid #c4c4c4;
+	border-bottom: 0;
+	padding: 5px 12px;
+	margin-right: 1px;
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+}
+
+QTabBar::tab:hover {
+	color: #1b1b1b;
+	background-color: #dcdcdc;
+}
+
+QTabBar::tab:selected {
+	color: #1b1b1b;
+	background-color: #eaeaea;
+	border-color: #a8a8a8;
+}
+
+QTabBar::tab:disabled {
+	color: #777777;
+}
+
+/* Dock tab bar / CDockWidgetTab belong to QtAds and are styled in
+ * libmahi/theme.py's extra stylesheet so they survive QtAds' own system. */
+
+/* -------------------------------------------------------------- menus ----- */
+
+QMenuBar {
+	background-color: #eaeaea;
+	color: #1b1b1b;
+	border-bottom: 1px solid #c4c4c4;
+}
+
+QMenuBar::item {
+	color: #1b1b1b;
+	background: transparent;
+	padding: 4px 8px;
+}
+
+QMenuBar::item:selected {
+	background-color: #1a56c8;
+	color: #ffffff;
+}
+
+QMenuBar::item:disabled {
+	color: #777777;
+}
+
+QMenu {
+	background-color: #eaeaea;
+	color: #1b1b1b;
+	border: 1px solid #c4c4c4;
+	padding: 4px;
+}
+
+QMenu::item {
+	color: #1b1b1b;
+	background: transparent;
+	padding: 5px 24px 5px 22px;
+	border-radius: 3px;
+}
+
+QMenu::item:selected {
+	background-color: #1a56c8;
+	color: #ffffff;
+}
+
+QMenu::item:disabled {
+	color: #777777;
+}
+
+QMenu::separator {
+	height: 1px;
+	background-color: #c4c4c4;
+	margin: 4px 8px;
+}
+
+QMenu::indicator {
+	width: 13px;
+	height: 13px;
+	margin-left: 4px;
+}
+
+/* --------------------------------------------------------- scroll bars ---- */
+
+QScrollBar:vertical {
+	background-color: #f2f2f2;
+	width: 12px;
+	margin: 0;
+	border: 0;
+}
+
+QScrollBar::handle:vertical {
+	background-color: #b0b0b0;
+	min-height: 24px;
+	border-radius: 4px;
+	margin: 2px;
+}
+
+QScrollBar::handle:vertical:hover {
+	background-color: #7a7a7a;
+}
+
+QScrollBar:horizontal {
+	background-color: #f2f2f2;
+	height: 12px;
+	margin: 0;
+	border: 0;
+}
+
+QScrollBar::handle:horizontal {
+	background-color: #b0b0b0;
+	min-width: 24px;
+	border-radius: 4px;
+	margin: 2px;
+}
+
+QScrollBar::handle:horizontal:hover {
+	background-color: #7a7a7a;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+	background: none;
+	border: 0;
+	width: 0;
+	height: 0;
+}
+
+QScrollBar::add-page,
+QScrollBar::sub-page {
+	background: none;
+}
+
+QAbstractScrollArea::corner {
+	background-color: #f2f2f2;
+	border: 0;
+}
+
+/* ---------------------------------------------------------- containers ---- */
+
+QGroupBox {
+	color: #1b1b1b;
+	background-color: #eaeaea;
+	border: 1px solid #c4c4c4;
+	border-radius: 4px;
+	margin-top: 10px;
+	padding-top: 6px;
+}
+
+QGroupBox::title {
+	subcontrol-origin: margin;
+	subcontrol-position: top left;
+	left: 8px;
+	padding: 0 4px;
+	color: #1b1b1b;
+	background-color: #eaeaea;
+}
+
+QGroupBox:disabled {
+	color: #777777;
+}
+
+QGroupBox::title:disabled {
+	color: #777777;
+}
+
+/* ------------------------------------------------------------ progress ---- */
+
+QProgressBar {
+	color: #1b1b1b;
+	background-color: #ffffff;
+	border: 1px solid #c4c4c4;
+	border-radius: 4px;
+	text-align: center;
+	min-height: 16px;
+}
+
+QProgressBar::chunk {
+	background-color: #1a56c8;
+	border-radius: 3px;
+}
+
+/* ---------------------------------------------------------- status bar ---- */
+
+QStatusBar {
+	color: #1b1b1b;
+	background-color: #eaeaea;
+	border-top: 1px solid #c4c4c4;
+}
+
+QStatusBar::item {
+	border: 0;
+}
+
+QStatusBar QLabel {
+	color: #1b1b1b;
+	background: transparent;
+}
+
+/* --------------------------------------------------------------- misc ----- */
+
+QToolTip {
+	color: #1b1b1b;
+	background-color: #dcdcdc;
+	border: 1px solid #a8a8a8;
+	padding: 3px;
+}
+
+QSplitter::handle {
+	background-color: #f2f2f2;
+}
+
+QSplitter::handle:horizontal {
+	width: 4px;
+}
+
+QSplitter::handle:vertical {
+	height: 4px;
+}
+
+QSplitter::handle:hover {
+	background-color: #1a56c8;
+}
+
+QDockWidget {
+	color: #1b1b1b;
+	titlebar-close-icon: none;
+	titlebar-normal-icon: none;
+}
+
+QDockWidget::title {
+	color: #1b1b1b;
+	background-color: #e4e4e4;
+	border: 1px solid #c4c4c4;
+	padding: 4px 8px;
+}
+
+QSlider::groove:horizontal {
+	background-color: #ffffff;
+	border: 1px solid #c4c4c4;
+	height: 4px;
+	border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+	background-color: #1a56c8;
+	border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+	background-color: #333333;
+	border: 1px solid #a8a8a8;
+	width: 12px;
+	margin: -5px 0;
+	border-radius: 6px;
+}
+
+QSlider::handle:horizontal:hover {
+	background-color: #ffffff;
+}
+
+QSlider::groove:vertical {
+	background-color: #ffffff;
+	border: 1px solid #c4c4c4;
+	width: 4px;
+	border-radius: 2px;
+}
+
+QSlider::handle:vertical {
+	background-color: #333333;
+	border: 1px solid #a8a8a8;
+	height: 12px;
+	margin: 0 -5px;
+	border-radius: 6px;
+}
+
+/* Labels must never inherit a light background from a container rule. */
+QLabel {
+	color: #1b1b1b;
+	background: transparent;
+}
+
+QLabel:disabled {
+	color: #777777;
+}

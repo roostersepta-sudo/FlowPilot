@@ -27,6 +27,7 @@ class SettingKey(Enum):
     PARALLEL_NP = 'parallel_np'
     PARALLEL_TYPE = 'parallel_type'
     PARALLEL_HOSTFILE = 'parallel_hostfile'
+    THEME = 'theme'
 
 
 class AppSettings:
@@ -59,6 +60,15 @@ class AppSettings:
         else:
             self._settingsPath.mkdir(exist_ok=True)
             self._settings = {SettingKey.FORMAT_VERSION.value: FORMAT_VERSION}
+
+    def getTheme(self):
+        """The stored theme name, defaulting to dark; unknown values fall back."""
+        theme = self._settings.get(SettingKey.THEME.value, 'dark')
+        return theme if theme in ('dark', 'light') else 'dark'
+
+    def setTheme(self, theme):
+        self._settings[SettingKey.THEME.value] = theme
+        self._save()
 
     def settingsPath(self) -> Path:
         assert self._settingsPath is not None, 'AppSettings.load() must be called first'
