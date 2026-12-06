@@ -25,42 +25,59 @@ Every image below is the running application, captured from this repository — 
 a mockup. Case configuration: a steady, pressure-based pipe with `k-epsilon`
 turbulence, one region, three boundaries and two monitors.
 
+Each page is shown in **both** themes, because both are a first-class part of the
+application rather than a filter applied to a screenshot. The light theme is the
+same widgets with the same layout and a different palette and stylesheet
+(`resources/ElegantLight.qss`); see [Themes](#themes).
+
 ### Setup → General
 
 Steady/transient selection, gravity, and operating pressure.
 
-![Setup → General](docs/screenshots/setup-general.png)
+| Dark | Light |
+|---|---|
+| ![Setup → General, dark](docs/screenshots/setup-general-dark.png) | ![Setup → General, light](docs/screenshots/setup-general-light.png) |
 
 ### Setup → Models
 
 Which physics models the case uses. The greyed rows are fixed by the solver type
 and shown for completeness rather than to be edited.
 
-![Setup → Models](docs/screenshots/setup-models.png)
+| Dark | Light |
+|---|---|
+| ![Setup → Models, dark](docs/screenshots/setup-models-dark.png) | ![Setup → Models, light](docs/screenshots/setup-models-light.png) |
 
 ### Setup → Materials
 
 The fluid, with the properties the solver actually reads.
 
-![Setup → Materials](docs/screenshots/setup-materials.png)
+| Dark | Light |
+|---|---|
+| ![Setup → Materials, dark](docs/screenshots/setup-materials-dark.png) | ![Setup → Materials, light](docs/screenshots/setup-materials-light.png) |
 
 ### Setup → Boundary Conditions
 
 Regions and their boundaries, with the physical type of each.
 
-![Setup → Boundary Conditions](docs/screenshots/setup-boundaries.png)
+| Dark | Light |
+|---|---|
+| ![Setup → Boundary Conditions, dark](docs/screenshots/setup-boundaries-dark.png) | ![Setup → Boundary Conditions, light](docs/screenshots/setup-boundaries-light.png) |
 
 ### Solution → Monitors
 
 Force and surface monitors, each showing what it measures and where.
 
-![Solution → Monitors](docs/screenshots/solution-monitors.png)
+| Dark | Light |
+|---|---|
+| ![Solution → Monitors, dark](docs/screenshots/solution-monitors-dark.png) | ![Solution → Monitors, light](docs/screenshots/solution-monitors-light.png) |
 
 ### Solution → Run Conditions
 
 Iteration count, save interval, write format and precision.
 
-![Solution → Run Conditions](docs/screenshots/solution-run.png)
+| Dark | Light |
+|---|---|
+| ![Solution → Run Conditions, dark](docs/screenshots/solution-run-dark.png) | ![Solution → Run Conditions, light](docs/screenshots/solution-run-light.png) |
 
 ### Results: ML Predictions
 
@@ -68,7 +85,9 @@ The recommender ranks the models that fit the open case, with the reason and the
 points each one earned. Selecting a row loads that model's inputs, prefilled from
 the case where it can — here, density and viscosity came from the material.
 
-![Results → ML Predictions](docs/screenshots/results-ml.png)
+| Dark | Light |
+|---|---|
+| ![Results → ML Predictions, dark](docs/screenshots/results-ml-dark.png) | ![Results → ML Predictions, light](docs/screenshots/results-ml-light.png) |
 
 > The 3D viewport and the mesh/solution pages are not pictured: they need a
 > working OpenGL stack, which the machine these were rendered on did not have.
@@ -76,8 +95,59 @@ the case where it can — here, density and viscosity came from the material.
 
 ---
 
+## Themes
+
+MahiFlow and MahiMesh ship two themes and apply one at startup.
+
+| | Dark (default) | Light |
+|---|---|---|
+| Window | `#2b2b2b` | `#f2f2f2` |
+| Inputs | `#1e1e1e` | `#ffffff` |
+| Buttons | `#353535` | `#e4e4e4` |
+| Primary text | `#e8e8e8` | `#1b1b1b` |
+| Secondary text | `#a8a8a8` | `#555555` |
+| Accent | `#2f6fe4` | `#1a56c8` |
+
+Precedence at startup is: the `--theme` flag, then the value stored in the
+user's `mahi.cfg.yaml`, then dark.
+
+```bash
+python -m mahiflow.main --theme light      # this run only
+python -m mahiflow.main --theme=light      # the same, joined form
+```
+
+```python
+# Or persist it, the way the application does:
+from mahiflow.coredb.app_settings import AppSettings
+AppSettings.setTheme('light')
+
+apply_theme(application, 'light')          # libmahi.theme
+```
+
+Switching at runtime is the same call again — `apply_theme` replaces the palette
+and the stylesheet in place, so already-created windows repaint.
+
+Both themes are checked for legibility rather than eyeballed. `tools/contrast_audit.py`
+measures every text/background pair in the palette and the stylesheet against the
+WCAG AA and AAA ratios and exits non-zero if one falls short:
+
+```bash
+python tools/contrast_audit.py --theme dark
+python tools/contrast_audit.py --theme light
+python tools/contrast_audit.py --all       # both, for CI
+```
+
+This is what keeps the light theme honest: primary text is 15.4:1 on the window
+and 17.2:1 in an input, secondary text 6.7:1, white on the accent 6.5:1, and
+disabled text still clears 3.5:1 on the darkest light surface. The tests in
+`mahiflow/test/test_theme.py` run the same audit for both themes.
+
+---
+
 ## Contents
 
+- [Screenshots](#screenshots)
+- [Themes](#themes)
 - [Quick start](#quick-start)
 - [Installation](#installation)
   - [1. Prerequisites](#1-prerequisites)
@@ -518,7 +588,7 @@ database. A test enforces that the two agree.
 ```
 FlowPilot/
 ├── README.md
-├── docs/screenshots/        the images above
+├── docs/screenshots/        the images above, dark and light
 └── MahiLabs/
     ├── app_properties.py      product identity, version, brand strings
     ├── convertUi.py           .ui → *_ui.py

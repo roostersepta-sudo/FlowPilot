@@ -34,6 +34,14 @@ ROOT = Path(__file__).resolve().parent.parent
 THEME_PY = ROOT / 'libmahi' / 'theme.py'
 QSS = ROOT / 'resources' / 'ElegantDark.qss'
 
+#: Stylesheet per theme. The palette lives in one module for both, so no switch
+#: is needed there — the light constants simply have a LIGHT_ prefix.
+STYLESHEETS = {
+    'dark': ROOT / 'resources' / 'ElegantDark.qss',
+    'light': ROOT / 'resources' / 'ElegantLight.qss',
+}
+THEMES = tuple(STYLESHEETS)
+
 AA_NORMAL = 4.5
 AA_LARGE = 3.0
 AAA_NORMAL = 7.0
@@ -87,28 +95,34 @@ def contrast_ratio(fg, bg) -> float:
 # theme extraction
 # --------------------------------------------------------------------------- #
 
-def load_palette() -> dict:
-    """Read the colour constants declared in libmahi/theme.py."""
+def load_palette(prefix: str = '') -> dict:
+    """Read the colour constants declared in libmahi/theme.py.
+
+    ``prefix='LIGHT_'`` reads the light theme's constants and strips the prefix,
+    so a caller sees the same role names as for the dark palette.
+    """
     source = THEME_PY.read_text(encoding='utf-8')
     colors = {}
 
     # WINDOW = QColor(0x2B, 0x2B, 0x2B)
     for name, body in re.findall(r'^([A-Z_]+)\s*=\s*QColor\(([^)]*)\)', source, re.M):
+        if not name.startswith(prefix):
+            continue
         parts = [p.strip() for p in body.split(',')]
         if len(parts) == 3:
-            colors[name] = tuple(int(p, 16) if p.lower().startswith('0x') else int(p)
-                                 for p in parts)
+            colors[name[len(prefix):]] = tuple(
+                int(p, 16) if p.lower().startswith('0x') else int(p) for p in parts)
 
     return colors
 
 
-def load_qss_pairs() -> list:
+def load_qss_pairs(qss: Path = None) -> list:
     """Collect ``selector { color: X; background-color: Y }`` rules from the QSS.
 
     Only rules that name both a text colour and a background colour are
     checkable without rendering: that pair is unambiguous.
     """
-    text = QSS.read_text(encoding='utf-8')
+    text = (qss or QSS).read_text(encoding='utf-8')
     text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)  # strip comments
 
     pairs = []
@@ -143,8 +157,12 @@ REQUIRED_PAIRS = [
 ]
 
 
-def audit() -> dict:
-    palette = load_palette()
+def audit(theme: str = 'dark') -> dict:
+    """Audit one theme. ``theme`` is 'dark' (default) or 'light'."""
+    if theme not in STYLESHEETS:
+        raise ValueError(f'unknown theme {theme!r}; expected one of {THEMES}')
+
+    palette = load_palette('' if theme == 'dark' else 'LIGHT_')
     results = {'required': [], 'stylesheet': [], 'ok': True}
 
     for label, fg_key, bg_key, minimum in REQUIRED_PAIRS:
@@ -166,7 +184,7 @@ def audit() -> dict:
         })
         results['ok'] = results['ok'] and passed
 
-    for selector, fg, bg in load_qss_pairs():
+    for selector, fg, bg in load_qss_pairs(STYLESHEETS[theme]):
         ratio = contrast_ratio(parse_color(fg), parse_color(bg))
         disabled = ':disabled' in selector
         large = bool(re.search(r'tab|title|header', selector))
@@ -192,17 +210,32 @@ def audit() -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='WCAG contrast audit for the dark theme')
+    parser = argparse.ArgumentParser(description='WCAG contrast audit for a MAHI theme')
+    parser.add_argument('--theme', default='dark', choices=THEMES,
+                        help='which theme to audit (default: dark)')
+    parser.add_argument('--all', action='store_true',
+                        help='audit every theme and exit non-zero if any fails')
     parser.add_argument('--json', action='store_true', help='emit JSON')
     parser.add_argument('--strict', action='store_true',
                         help='exit non-zero if any check fails')
     args = parser.parse_args()
 
-    results = audit()
+    if args.all:
+        failed = False
+        for name in THEMES:
+            result = audit(name)
+            print(f'--- {name} ---')
+            print('All pairs meet their contrast threshold' if result['ok']
+                  else 'FAIL: some pairs are below their threshold')
+            failed = failed or not result['ok']
+        return 1 if failed else 0
+
+    results = audit(args.theme)
 
     if args.json:
         print(json.dumps(results, indent=2))
     else:
+        print(f'{args.theme.title()} theme')
         print('Palette roles')
         print('-' * 72)
         for r in results['required']:

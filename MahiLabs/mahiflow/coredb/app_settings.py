@@ -35,6 +35,7 @@ class SettingKey(Enum):
     PARALLEL_NP = 'parallel_np'
     PARALLEL_TYPE = 'parallel_type'
     PARALLEL_HOSTFILE = 'parallel_hostfile'
+    THEME = 'theme'
 
 
 class AppSettings:
@@ -163,6 +164,22 @@ class AppSettings:
     def setLanguage(cls, language):
         settings = cls._load()
         settings[SettingKey.LOCALE.value] = language
+        cls._save(settings)
+
+    @classmethod
+    def getTheme(cls):
+        """The stored theme name, defaulting to dark.
+
+        Unknown values fall back rather than propagating: a hand-edited config
+        file should not stop the application from starting.
+        """
+        theme = cls._get(SettingKey.THEME, 'dark')
+        return theme if theme in ('dark', 'light') else 'dark'
+
+    @classmethod
+    def setTheme(cls, theme):
+        settings = cls._load()
+        settings[SettingKey.THEME.value] = theme
         cls._save(settings)
 
     @classmethod
