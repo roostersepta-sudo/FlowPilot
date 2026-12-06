@@ -550,3 +550,69 @@ def test_the_executable_filename_does_not_satisfy_a_module_check(tmp_path):
 
     messages = ' '.join(message for message, _ in report.failures)
     assert 'module mahimesh is missing' in messages
+
+
+def test_archive_wrapper_scripts_are_not_mistaken_for_application_trees(tmp_path):
+    """The Linux tarball has `mahiflow` and `mahimesh` wrappers at its root.
+
+    Detection by "this directory contains a file called mahiflow" therefore
+    picked the archive root, which has no payload, and reported every module as
+    missing — rejecting the real release artifact.
+    """
+    import tarfile
+    import verify_bundle
+
+    root = tmp_path / 'FlowPilot-0.1.0'
+    for app, exe in (('MahiFlow', 'mahiflow'), ('MahiMesh', 'mahimesh')):
+        bundle = root / app
+        (bundle / '_internal').mkdir(parents=True)
+        _write_frozen_executable(
+            bundle / exe, verify_bundle.REQUIRED_MODULES_BY_APP[app],
+            bootloader_bytes=4000)
+        for binary_package in verify_bundle.REQUIRED_BINARY_PACKAGES:
+            (bundle / '_internal' / binary_package).mkdir()
+        plugins = bundle / '_internal' / 'PySide6' / 'plugins' / 'platforms'
+        plugins.mkdir(parents=True)
+        (plugins / 'libqxcb.so').write_text('plugin')
+
+    # The wrappers that made the archive root look like a bundle.
+    for wrapper in ('mahiflow', 'mahimesh'):
+        path = root / wrapper
+        path.write_text('#!/bin/sh\nexec "$(dirname "$0")/%s/%s" "$@"\n'
+                        % ('MahiFlow' if wrapper == 'mahiflow' else 'MahiMesh', wrapper))
+        path.chmod(0o755)
+
+    tarball = tmp_path / 'FlowPilot-0.1.0-linux-x86_64.tar.gz'
+    with tarfile.open(tarball, 'w:gz') as archive:
+        archive.add(root, arcname=root.name)
+
+    assert verify_bundle.verify(tarball, 'linux') == 0
+
+
+def test_verifier_says_so_when_pyinstaller_is_missing(tmp_path, monkeypatch):
+    """Reading the nested PYZ needs PyInstaller.
+
+    Without it the verifier cannot see any pure-Python package, which looks
+    identical to an empty bundle: the release job rejected a good artifact for
+    exactly this reason, because it never installed PyInstaller. The cause has
+    to be reported as such instead of as five missing modules.
+    """
+    import verify_bundle
+
+    app = tmp_path / 'MahiFlow'
+    (app / '_internal').mkdir(parents=True)
+    _write_frozen_executable(
+        app / 'mahiflow', verify_bundle.REQUIRED_MODULES_BY_APP['MahiFlow'],
+        bootloader_bytes=4000)
+    for binary_package in verify_bundle.REQUIRED_BINARY_PACKAGES:
+        (app / '_internal' / binary_package).mkdir()
+
+    monkeypatch.setattr(verify_bundle, '_carchive_reader', lambda: None)
+
+    report = verify_bundle.Report()
+    verify_bundle._check_tree(
+        report, 'MahiFlow', verify_bundle._names_in(app),
+        verify_bundle._module_names_in_archive(app), 'linux')
+
+    messages = ' '.join(message for message, _ in report.failures)
+    assert 'PyInstaller is not installed' in messages

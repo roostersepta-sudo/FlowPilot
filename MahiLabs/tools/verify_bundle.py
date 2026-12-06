@@ -153,6 +153,15 @@ def _raw_carchive_names(tree: Path) -> set:
     return names
 
 
+def _carchive_reader():
+    """PyInstaller's CArchive reader, or None when PyInstaller is absent."""
+    try:
+        from PyInstaller.archive.readers import CArchiveReader
+    except ImportError:
+        return None
+    return CArchiveReader
+
+
 def _module_names_in_archive(tree: Path) -> set:
     """Every top-level module and package name inside the frozen application.
 
@@ -168,11 +177,7 @@ def _module_names_in_archive(tree: Path) -> set:
         found |= _modules_in_zlib_archive(pyz)
 
     # The PYZ embedded in the executable's CArchive.
-    try:
-        from PyInstaller.archive.readers import CArchiveReader
-    except ImportError:
-        CArchiveReader = None
-
+    CArchiveReader = _carchive_reader()
     if CArchiveReader is not None:
         for candidate in [p for p in list(tree.glob('*')) + list(tree.glob('*/*'))
                           if p.is_file()]:
@@ -231,18 +236,24 @@ def verify(dist: Path, platform: str) -> int:
                     archive.extractall(staged)
                 subject = f'{dist.name} (tar archive)'
 
-            # Find the extracted application tree: the directory holding the
-            # executable, whatever the archive's top-level folder is called.
-            app_dirs = [p for p in staged.rglob('*')
-                        if p.is_dir() and (p / 'mahiflow').exists()
-                        or p.is_dir() and (p / 'mahimesh').exists()]
+            # PyInstaller puts its support files in a directory called
+            # _internal, and one of those is what makes a directory a bundle.
+            # The Linux tarball also carries wrapper scripts called mahiflow and
+            # mahimesh at its root, so "contains a file named mahiflow" is not
+            # the test it looks like: it made the archive root an application
+            # tree with no payload, and everything was then reported missing.
+            # A bundle is the directory that holds _internal, so it is the
+            # parent of a directory called _internal. (The obvious inversion,
+            # asking which directory contains _internal as a child, is wrong.)
+            app_dirs = sorted(p.parent for p in staged.rglob('_internal')
+                              if p.is_dir())
             if not app_dirs:
-                report.check(False, f'{subject} does not contain a mahiflow or '
-                                     'mahimesh executable',
+                report.check(False, f'{subject} does not contain a frozen '
+                                     'application tree (no _internal directory)',
                              'the package was built without its payload')
                 return report.done(subject)
 
-            for app_dir in sorted(app_dirs):
+            for app_dir in app_dirs:
                 names = _names_in(app_dir)
                 archive_names = _module_names_in_archive(app_dir)
                 _check_tree(report, app_dir.name, names, archive_names, platform)
@@ -269,6 +280,14 @@ def _check_tree(report, name, names, archive_names, platform):
             any(n.startswith(module.lower()) for n in names),
             f'{module} is missing from the {app} bundle',
             f'{module} ships shared libraries; check the PyInstaller hooks for it')
+
+    # Without PyInstaller the nested PYZ cannot be opened, so every pure-Python
+    # package looks missing and a correct bundle is rejected. This is not a
+    # property of the bundle, so it is reported once and plainly.
+    report.check(_carchive_reader() is not None,
+                 'PyInstaller is not installed, so the frozen archive cannot be '
+                 'read and the module checks below are meaningless',
+                 'pip install pyinstaller in this environment')
 
     # A frozen executable is a bootloader with an archive appended, so its name
     # proves nothing about what it contains.
