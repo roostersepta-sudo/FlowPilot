@@ -113,8 +113,11 @@ jobs:
             # Also emit as an annotation: the summary needs a UI to read, but
             # annotations come back through the API, which is how this failure
             # gets diagnosed from an environment that cannot download logs.
-            tail -25 /tmp/build.log | sed 's/%/%25/g' | sed 's/\r//g' | while IFS= read -r line; do
-              echo "::error title=linux-build::$line"
+            # Emit the tail regardless of content: filtering for "FAIL" drops
+            # everything when the failure has no such word in it, which is how
+            # the previous attempt surfaced only build progress lines.
+            tail -30 /tmp/build.log | tr -d '\r' | while IFS= read -r line; do
+              printf '::error title=linux-build::%s\n' "${line//%/%%}"
             done
           fi
           exit "$status"
