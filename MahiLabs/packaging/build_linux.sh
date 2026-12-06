@@ -71,17 +71,27 @@ fi
 [ -x "$DIST/MahiMesh/mahimesh" ] || fail "MahiMesh binary was not produced"
 
 say "Verifying the frozen trees"
-# The verifier prints the remedy for each failed check, so capture its output
-# into the annotation stream: the build log is not always readable in CI.
+# Capture the verifier's output without relying on pipefail/PIPESTATUS, and echo
+# it back: under `set -e` a failing pipeline can terminate the script before the
+# output is ever surfaced, which is exactly how a failure ended up invisible.
 verify_tree() {
-    python tools/verify_bundle.py "$1" --platform linux 2>&1 | tee /tmp/verify.log
-    status=${PIPESTATUS[0]}
-    if [ "$status" -ne 0 ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
-        grep -E "FAIL|->" /tmp/verify.log | while IFS= read -r line; do
-            echo "::error title=verify::$line"
-        done
+    local target="$1" output status
+    output="$(python tools/verify_bundle.py "$target" --platform linux 2>&1)"
+    status=$?
+    printf '%s\n' "$output"
+    if [ "$status" -ne 0 ]; then
+        printf '\nVerification failed for %s\n' "$target" >&2
+        if [ -n "${GITHUB_ACTIONS:-}" ]; then
+            printf '%s\n' "$output" | while IFS= read -r line; do
+                case "$line" in
+                    ''|INFO:*|*INFO:*|WARNING:*|*WARNING:*) continue ;;
+                esac
+                printf '::error title=verify::%s\n' "$line"
+            done
+        fi
+        return 1
     fi
-    return "$status"
+    return 0
 }
 verify_tree "$DIST/MahiFlow"
 verify_tree "$DIST/MahiMesh"
