@@ -97,3 +97,22 @@ def test_the_suite_configured_warning_filter_is_not_blanket():
     assert not any(line.strip() == item
                    for line in filters.splitlines()
                    for item in blocking)
+
+
+def test_schema_search_paths_are_deliberately_root_anchored(db):
+    """The XSD lookups in getValue/validate are *not* the ElementPath bug.
+
+    They go through ``xmlschema.XMLSchema``, whose schema root really is
+    ``<configuration>``: a leading '/' anchors to it. Dropping the root element
+    from the path -- the fix that was right for ``self._xmlTree`` -- would make
+    these return None and silently disable unit checking and value validation.
+    This pins the behaviour so a later cleanup does not "fix" it.
+    """
+    ns = {'': 'http://www.mahilabs.com/flow'}
+
+    anchored = db._schema.find('/{http://www.mahilabs.com/flow}configuration/general/solverType',
+                               namespaces=ns)
+    relative = db._schema.find('/general/solverType', namespaces=ns)
+
+    assert anchored is not None, 'the root-anchored lookup getValue relies on is broken'
+    assert relative is None, 'xmlschema changed how a leading / is resolved'
